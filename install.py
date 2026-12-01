@@ -22,16 +22,24 @@ def run_command(command, shell=False):
 
 
 def main():
-    """Run the installer script main entry point."""
+    """Run the installer script main entry point.
+
+    ``python install.py --ia`` also installs the optional dependencies of the AI
+    path loss mode (requirements_ia.txt, PyTorch for CPU).
+    """
     if int("".join(sys.version.split(" ")[0].split("."))) > 3120:
         print("- Compatible Python version successfully recognized, starting installation process...")
-        start_install()
+        start_install(with_ia="--ia" in sys.argv[1:])
     else:
         print(f"- Error: Try updating Python to version 3.12 or above! \n - Current Python version: {sys.version}")
 
 
-def start_install():
-    """Start the SHARC installation process."""
+def start_install(with_ia=False):
+    """Start the SHARC installation process.
+
+    Args:
+        with_ia (bool): Also install requirements_ia.txt (AI path loss mode).
+    """
     print("- SHARC Installer Starting...")
 
     # Set up path
@@ -65,6 +73,12 @@ def start_install():
 
     print("- Installing SHARC in editable mode...")
     run_command([str(pip_executable), "install", "-e", str(project_root)])
+
+    if with_ia:
+        print("- Installing the AI path loss mode dependencies (requirements_ia.txt, PyTorch for CPU)...")
+        run_command([str(pip_executable), "install", "-r", str(project_root / "requirements_ia.txt")])
+    else:
+        print("- AI path loss mode not installed (optional): run 'python install.py --ia' to add it.")
 
     print("\n- SHARC installation complete!")
     print("- To activate your virtual environment, run:")

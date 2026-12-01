@@ -30,12 +30,26 @@ iguais às do SHARC tradicional (veja a seção 9).
 
 ## 2. Instalação
 
-O modo IA precisa do PyTorch, mas só quando está ligado. Sem ele, o SHARC funciona normalmente.
+O modo IA precisa do PyTorch, mas só quando está ligado. Sem ele, o SHARC funciona normalmente,
+e os testes da IA são pulados. O PyTorch fica fora do `requirements.txt` principal para quem não
+usa a IA não baixar cerca de 200 MB. Use uma destas formas, todas com a versão de CPU:
 
 ```bash
-# dentro do ambiente Python do SHARC
-pip install torch --index-url https://download.pytorch.org/whl/cpu
+# na instalação do SHARC: instala requirements.txt e, com --ia, também requirements_ia.txt
+python install.py --ia
 ```
+
+```bash
+# num ambiente que já tem o SHARC
+pip install -r requirements_ia.txt
+```
+
+```bash
+# como extra do pacote (sem forçar a versão de CPU)
+pip install -e .[ia]
+```
+
+O instalador do Windows (`installer/`) não inclui o PyTorch.
 
 Para criar um ambiente separado, como foi feito nos testes (com o `uv`):
 

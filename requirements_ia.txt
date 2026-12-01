@@ -1,0 +1,7 @@
+# Optional dependencies of the AI path loss mode (general.ia_path_loss, see manual_ia.md).
+# Install on top of requirements.txt:
+#     pip install -r requirements_ia.txt
+# or: python install.py --ia      or: pip install -e .[ia]
+# CPU build of PyTorch (no GPU needed; ~200 MB instead of ~2 GB with CUDA).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.5

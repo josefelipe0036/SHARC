@@ -40,6 +40,9 @@ setup(
     # f-strings with quotes and line breaks inside the braces (PEP 701)
     python_requires='>=3.12',
     install_requires=requirements,
+    # AI path loss mode (general.ia_path_loss): pip install -e .[ia]
+    # For the CPU-only build: pip install -r requirements_ia.txt
+    extras_require={"ia": ["torch>=2.5"]},
     license="GNU General Public License v3",
     zip_safe=False,
     keywords='sharc',
