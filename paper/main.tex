@@ -1,0 +1,431 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\Wone}{W_1}
+\newcommand{\dB}{\,\mathrm{dB}}
+\newcommand{\Ex}{\mathbb{E}}
+\newcommand{\Nrm}{\mathcal{N}}
+
+\begin{document}
+
+\title{Conditional Normalizing Flows as Self-Certifying Path Loss Surrogates in Monte Carlo Spectrum-Sharing Simulations}
+
+\author{José~Felipe%
+\thanks{J. Felipe is with [Affiliation, City, Country] (e-mail: [e-mail]).}%
+\thanks{Manuscript received [date]; revised [date].}}
+
+\markboth{[Journal name], Vol.~XX, No.~X, [Month]~2026}%
+{Felipe: Conditional Normalizing Flows as Path Loss Surrogates in Monte Carlo Sharing Studies}
+
+\maketitle
+
+\begin{abstract}
+Monte Carlo simulators used in radio-spectrum sharing and compatibility studies, such as the open-source SHARC simulator, draw tens of thousands of snapshots, and for models such as ITU-R P.452 with clutter or per-link terrain the propagation computation dominates the run time. Because the path loss of a link is a random variable (line-of-sight state, shadowing, time percentage, clutter), a surrogate must reproduce its conditional distribution, not its mean. We propose a surrogate that is trained \emph{during} the simulation: the first snapshots run the real propagation models, a small conditional normalizing flow (affine transform followed by monotonic rational-quadratic splines, about $7.5\times10^3$ parameters) learns $p(\mathrm{PL}\mid\text{geometry})$ by maximum likelihood, and the remaining snapshots draw the path loss from it. Every model passes a statistical quality gate on held-out snapshots, which checks the Wasserstein-1 distance, the percentile errors against their sampling noise, and the statistical power of the check itself, as well as its speed; otherwise the simulation keeps the real model. In three reference scenarios (UMa, UMi and P.452 with clutter at 3.5~GHz), the flow trained on 3\,000 snapshots reproduces the path loss of the 7\,000 unseen snapshots with $\Wone$ of 0.06--0.24~dB, against 2.3--3.4~dB for a log-distance Gaussian model; a block-bootstrap test cannot distinguish it from a new SHARC run for UMa and P.452. End to end, the interference-to-noise ratio of a 10\,000-snapshot P.452 study is statistically identical to the traditional run (KS $p=0.94$) while the run is 4.8 times faster with a pre-trained model. With position-aware Fourier features the surrogate also learns per-link real terrain (per-location error 0.86~dB against a 0.70~dB Monte Carlo floor). Across 16 scenarios the gate approved 15 and rejected the one it could not certify.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Monte Carlo simulation, spectrum sharing, path loss, ITU-R P.452, normalizing flows, surrogate modeling, generative models, uncertainty quantification, IMT.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{haring} and compatibility studies between IMT (International Mobile Telecommunications) networks and other radio services are usually carried out with Monte Carlo simulators. Each \emph{snapshot} draws the positions of base stations (BSs) and user equipment (UEs), the antenna pointing, the random components of the propagation models and the scheduling; the study result is the distribution, over snapshots, of quantities such as the interference-to-noise ratio (INR) at a victim receiver or the signal-to-interference-plus-noise ratio (SINR) of the IMT links. SHARC~\cite{sharc} is an open-source simulator of this kind, used in ITU-R studies; it follows ITU-R M.2101~\cite{itur_m2101} for the IMT network and implements propagation models such as 3GPP UMa/UMi~\cite{3gpp38900}, ITU-R P.452~\cite{itur_p452}, P.2108~\cite{itur_p2108} and P.619~\cite{itur_p619}.
+
+The tails of these distributions drive the conclusions of a study (e.g., the percentage of time an INR threshold is exceeded), so studies need many snapshots. For some propagation models the cost is dominated by the path loss: with P.452, random time percentage and P.2108 clutter, the path-loss computation took 84\,\% of the snapshot time in our measurements, and per-link real-terrain profiles make it more expensive still.
+
+Replacing a propagation model by a learned approximation (a \emph{surrogate}) is attractive, but the usual regression of a deterministic loss is not adequate here: at a given geometry the path loss is a random variable. In UMa, for instance, it is a mixture of a line-of-sight (LOS) and a non-line-of-sight (NLOS) log-normal component whose weights change with distance; in P.452 the time percentage $p$ and the clutter loss are drawn per link. Replacing the draw by its mean would remove exactly the tail that produces the interference. The surrogate must therefore be a \emph{conditional generative model} that samples from $p(\mathrm{PL}\mid \bm c)$, where $\bm c$ describes the link geometry.
+
+This paper proposes and evaluates such a surrogate, built into SHARC. Its contributions are:
+\begin{enumerate}
+\item A conditional normalizing flow~\cite{rezende2015,dinh2017,papamakarios2021} with rational-quadratic spline layers~\cite{durkan2019} that models the full conditional distribution of the path loss, with exact likelihood and analytic sampling, small enough (about $7.5\times10^3$ parameters) to be trained on a CPU in one to three minutes.
+\item An \emph{in-run} protocol: the simulator collects geometry and path loss on the first snapshots, trains the flow, certifies it, and draws the path loss of the remaining snapshots, while every other step of the snapshot (antenna gains, interference aggregation, SINR/INR) is unchanged.
+\item A statistical quality gate that decides, per propagation model, whether the surrogate may be used, including a check of the statistical \emph{power} of the validation itself, a mean-level calibration, ensembles, and a speed criterion. When the gate fails, the run silently keeps the real model.
+\item An evaluation against the simulator itself, with a Monte Carlo floor (the distance between two runs of the simulator), a block-bootstrap indistinguishability test, end-to-end INR/SINR comparisons, real terrain, and a 16-scenario robustness matrix.
+\end{enumerate}
+
+The rest of the paper is organized as follows. Section~\ref{sec:problem} formulates the problem, Section~\ref{sec:method} describes the flow, its features, training and quality gate, and its integration in SHARC. Section~\ref{sec:evaluation} defines the metrics, Section~\ref{sec:setup} the scenarios and every parameter, and Section~\ref{sec:results} reports the results. Section~\ref{sec:discussion} discusses limitations, and Section~\ref{sec:conclusion} concludes.
+
+\section{Problem Formulation}\label{sec:problem}
+A SHARC run consists of $N$ snapshots indexed by $n$, each with an independent seed. In snapshot $n$ the simulator computes, for every active pair (path) $k$ between two stations, a path loss $L_{n,k}$ in dB, by calling a propagation model with the geometry of the pair and, for some models, with the antenna gains. We write $\bm c_{n,k}\in\mathbb R^{d}$ for a vector of features of the path (Section~\ref{sec:features}). The propagation model defines a conditional distribution
+\begin{equation}
+L_{n,k}\mid \bm c_{n,k} \sim F(\,\cdot\mid \bm c_{n,k}),
+\end{equation}
+and SHARC draws the random components of different paths independently. As an example, the UMa model of~\cite{3gpp38900} as implemented in SHARC gives
+\begin{equation}\label{eq:uma}
+p(L\mid \bm c)=\pi(d)\,\Nrm\!\left(L;\mu_{\mathrm{L}}(d),4^2\right)+\left[1-\pi(d)\right]\Nrm\!\left(L;\mu_{\mathrm{N}}(d),6^2\right),
+\end{equation}
+where $d$ is the 2D distance, $\pi(d)$ the LOS probability and $\mu_{\mathrm L}$, $\mu_{\mathrm N}$ the LOS and NLOS mean losses: a bimodal distribution whose shape changes with $d$, which a single Gaussian cannot represent.
+
+The goal is a model $G(\,\cdot\mid\bm c)$ that is cheap to sample and such that, when the draws $L_{n,k}\sim F$ of snapshots $n>T$ are replaced by draws $\tilde L_{n,k}\sim G$, the distributions of the simulation outputs (INR, SINR) are unchanged within Monte Carlo noise. $G$ is learned from the paths of the first $T$ snapshots only, during the same run. Since SHARC draws paths independently given the geometry, matching the conditional marginal $F(\cdot\mid\bm c)$ suffices to reproduce the joint behavior of the snapshot.
+
+\section{Method}\label{sec:method}
+
+\subsection{Conditional normalizing flow}\label{sec:flow}
+Let $\ell=(L-m)/s$ be the path loss standardized with the mean $m$ and standard deviation $s$ of the training set. A normalizing flow~\cite{papamakarios2021} maps $\ell$ to a latent variable through an invertible, differentiable function $f_\theta(\cdot;\bm c)$ with a standard normal base distribution:
+\begin{equation}
+z=f_\theta(\ell;\bm c),\qquad z\sim\Nrm(0,1),
+\end{equation}
+so that the conditional density is exact by the change of variables,
+\begin{equation}\label{eq:cov}
+p_\theta(\ell\mid\bm c)=\varphi\!\left(f_\theta(\ell;\bm c)\right)\left|\frac{\partial f_\theta(\ell;\bm c)}{\partial \ell}\right|,
+\end{equation}
+where $\varphi$ is the standard normal density. We use
+\begin{equation}
+f_\theta=S_J\circ\cdots\circ S_1\circ A,\qquad A(\ell)=\frac{\ell-\mu_\theta(\bm c)}{\sigma_\theta(\bm c)},
+\end{equation}
+an affine layer followed by $J$ monotonic rational-quadratic spline (RQS) layers~\cite{durkan2019}. The affine layer alone is the classical ``log-distance plus Gaussian shadowing'' model with geometry-dependent mean and spread; the splines bend it to represent skewness and multiple modes.
+
+Each spline $S$ maps $[-B,B]$ onto itself through $K$ bins with knots $(x_k,y_k)$, widths $w_k$, heights $h_k$ and positive knot derivatives $\delta_k$, and is the identity outside $[-B,B]$ (linear tails). Inside bin $k$, with $\xi=(\ell-x_k)/w_k\in[0,1]$ and $s_k=h_k/w_k$,
+\begin{align}
+S(\ell)&=y_k+\frac{h_k\left[s_k\xi^2+\delta_k\xi(1-\xi)\right]}{s_k+\left(\delta_{k+1}+\delta_k-2s_k\right)\xi(1-\xi)},\label{eq:rqs}\\
+S'(\ell)&=\frac{s_k^2\left[\delta_{k+1}\xi^2+2s_k\xi(1-\xi)+\delta_k(1-\xi)^2\right]}{\left[s_k+\left(\delta_{k+1}+\delta_k-2s_k\right)\xi(1-\xi)\right]^2}>0 .\label{eq:rqsd}
+\end{align}
+Because $w_k,h_k,\delta_k>0$, $S'>0$ and $S$ is strictly increasing; its inverse is the root in $[0,1]$ of a quadratic equation in $\xi$, so sampling is analytic: $\ell=f_\theta^{-1}(z;\bm c)$ with $z\sim\Nrm(0,1)$. The widths and heights are obtained with a softmax (plus a minimum bin size of $10^{-3}$), the interior derivatives with a softplus (plus $10^{-3}$), and the boundary derivatives are fixed to one so that the spline joins the linear tails smoothly.
+
+All parameters, $\mu_\theta$, $\log\sigma_\theta$ and the $3K-1$ unconstrained spline parameters of each layer, are produced by a single multilayer perceptron (MLP) with two hidden layers of $H$ units and SiLU activations. With $d=3$ inputs, $H=64$, $J=2$ and $K=8$ the MLP has $2+J(3K-1)=48$ outputs and 7\,536 weights. The last layer is initialized to zero, so training starts from the standard normal model. We verified numerically that the inverse is exact to $10^{-13}$, that $\log|S'|$ agrees with finite differences, and that the density integrates to one.
+
+\subsection{Path features}\label{sec:features}
+The features are computed from the geometry that SHARC already holds for every pair of stations $(a,b)$, with the same distances the propagation models use (including wrap-around when it is enabled):
+\begin{itemize}
+\item $\log_{10} d_{3\mathrm D}$, $\log_{10} d_{2\mathrm D}$, and the elevation angle of the path;
+\item the antenna heights $h_a$, $h_b$ and the indoor flags of both stations;
+\item for models that use antenna gains (P.452, P.619), the gains $G_a$, $G_b$ of the path (averaged over beams when the loss is per path);
+\item optionally (\emph{absolute position}), the coordinates $(x_a,y_a,x_b,y_b)$ and, for each station and each period $P\in\mathcal P$, the Fourier features~\cite{tancik2020}
+\begin{equation}\label{eq:fourier}
+\sin\frac{2\pi u}{P},\;\cos\frac{2\pi u}{P},\quad u\in\left\{x,\,y,\,\tfrac{x+y}{\sqrt2},\,\tfrac{x-y}{\sqrt2}\right\},
+\end{equation}
+which let a small network represent losses that vary with the place, as with terrain. With $\mathcal P=\{48,24,12,6\}$~km this adds 32 features per station.
+\end{itemize}
+Every feature is standardized with the training mean and standard deviation, and features that are constant in the training set (e.g., fixed heights, or the Fourier features of a fixed earth station) are dropped. The log-distance is placed first because the calibration of Section~\ref{sec:calibration} uses it to define distance bands.
+
+\subsection{Training}
+The parameters are fitted by maximum likelihood, i.e., by minimizing
+\begin{equation}
+\mathcal L(\theta)=-\frac{1}{N_{\mathrm f}}\sum_{i=1}^{N_{\mathrm f}}\log p_\theta(\ell_i\mid\bm c_i),
+\end{equation}
+which is equivalent to minimizing the Kullback--Leibler divergence from the simulator's conditional distribution to the model. We use Adam~\cite{kingma2015} with learning rate $3\times10^{-3}$, halved when the validation loss stalls for four epochs, gradient-norm clipping at 5, mini-batches of 2\,048 paths, and early stopping after 12 epochs without improvement (keeping the best epoch), with at most 200 epochs. Small training sets get smaller mini-batches, so that every epoch makes at least 50 optimizer steps; without this rule, a set of 7\,000 paths gave four steps per epoch and training stopped after about 50 steps, far from convergence (Section~\ref{sec:ablations}).
+
+The training snapshots $1,\dots,T$ are split by snapshot, never by path: the last fraction $v$ (default 10\,\%) is held out for early stopping, calibration and the quality gate. When a snapshot has more paths than the budget (default $5\times10^5$ paths in total, divided evenly over the training snapshots), its paths are sub-sampled uniformly with a dedicated random generator, so that the simulation's own random streams are not disturbed.
+
+\subsection{Ensembles}
+Different initializations and mini-batch orders give flows whose mean level differs by tenths of a dB, a difference the likelihood barely sees (for a 13~dB spread, a 0.3~dB shift changes the negative log-likelihood by about $3\times10^{-4}$ nats). We therefore train $M$ flows with different seeds (default $M=3$) and sample from the equal-weight mixture~\cite{lakshminarayanan2017}: each draw picks one member at random. The mixture density is $\log p=\operatorname{logsumexp}_m\log p_m-\log M$.
+
+\subsection{Mean-level calibration}\label{sec:calibration}
+The held-out snapshots are split in two halves. On the first half, the generated and real losses are compared in $B$ bands of $\log_{10}d_{3\mathrm D}$ (equal-population quantiles), with $B=\min\{10,\lfloor n_{\mathrm{cal}}/20\,000\rfloor\}$ and at least one band, so that each band has about $2\times10^4$ paths and its mean is known to about $0.1$~dB. The shift of band $b$,
+\begin{equation}
+\Delta_b=\overline{L-\tilde L}\big|_b,\qquad \text{applied only if } |\Delta_b|>2\,\widehat{\mathrm{SE}}(\Delta_b),
+\end{equation}
+is added to every draw in that band (the draws $\tilde L$ use four samples per path). The significance rule prevents the calibration from adding noise when the calibration set is small. The second half of the held-out snapshots is used only by the quality gate, so the gate judges the calibrated model on data it has not seen.
+
+\subsection{Quality gate}\label{sec:gate}
+On the check half, one draw per path is compared with the real losses through the Wasserstein-1 distance and the errors of the 1, 5, 50, 95 and 99\,\% percentiles (Section~\ref{sec:evaluation}). The surrogate is accepted for a propagation model only if all of the following hold:
+\begin{enumerate}
+\item $\Wone\le\tau_W$ (default 0.5~dB);
+\item for every percentile $q$, $|\hat Q_G(q)-\hat Q_F(q)|-2\,\mathrm{SE}_q\le\tau_P$ (default 1~dB), where $\mathrm{SE}_q$ is the standard error of the difference of two independent percentile estimates, obtained by bootstrap~\cite{efron1993} of the real losses;
+\item the check has statistical power: the standard error of the mean of the real losses on the check set, $s/\sqrt{n_{\mathrm{chk}}}$, is at most $\tau_W/2$; otherwise a passing $\Wone$ is not informative and the gate reports that the validation set is too small;
+\item optionally (default on), the surrogate is faster than the real model: the time per call of the surrogate (feature computation, measured while collecting, plus one draw of a typical call) is below the measured time per call of the real model.
+\end{enumerate}
+If any condition fails, the run keeps the real model for the remaining snapshots and records the reason. A model is also left untouched if its output is not an array shaped like the paths (e.g., the HDFSS model, which returns several arrays), if no path was collected, or if collection fails.
+
+\subsection{Integration in SHARC}
+The surrogate is enabled with a block \texttt{general.ia\_path\_loss} in the scenario YAML file, or with the corresponding fields of the SHARC graphical interface. At start-up, the \texttt{get\_path\_loss} method of each selected propagation model (IMT--IMT and IMT--system) is wrapped, as are the \texttt{snapshot} and \texttt{finalize} methods of the simulation. The wrapper is transparent for every other attribute, so the rest of the simulator still sees the original objects. Fig.~\ref{fig:pipeline} shows the protocol:
+\begin{itemize}
+\item \emph{Collect} (snapshots $1..T$): the real model runs; the features and losses of the valid paths are stored.
+\item \emph{Train and certify} (start of snapshot $T+1$): ensemble, calibration and gate, per propagation model.
+\item \emph{Generate} (snapshots $T+1..N$): losses are drawn from the flow, with a generator seeded from the snapshot seed, the model index and the call number, so runs are reproducible.
+\item \emph{Audit} (optional): every $A$ surrogate snapshots, the real model also runs (its result is not used) to measure the error during the run.
+\item \emph{Report}: a JSON report (mode and reason, features, validation and audit metrics, times per call, estimated time saved), the trained models, and a figure with the CDFs of the surrogate and of the real model.
+\end{itemize}
+A trained model can be reused with \texttt{pretrained\_dir}: nothing is trained, and the first $T$ snapshots only certify the loaded model with the same gate.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 3mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=8mm, text width=27mm, fill=#1},
+  box/.default={white},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box=blue!6] (collect) {Snapshots $1..T$\\real model\\collect $(\bm c,L)$};
+\node[box=blue!6, right=of collect] (train) {Train $M$ flows\\(max.\ likelihood)};
+\node[box=blue!6, below=of train] (cal) {Mean-level\\calibration (half 1)};
+\node[box=orange!12, below=of cal] (gate) {Quality gate (half 2):\\$\Wone$, percentiles,\\power, speed};
+\node[box=green!10, below left=6mm and -8mm of gate] (gen) {Snapshots $T{+}1..N$:\\$L\sim G(\cdot\mid\bm c)$};
+\node[box=red!8, below right=6mm and -8mm of gate] (real) {Snapshots $T{+}1..N$:\\keep real model};
+\node[box, below=14mm of gate] (report) {Report: JSON, models (.pt),\\CDF figure};
+\draw[arr] (collect) -- (train);
+\draw[arr] (train) -- (cal);
+\draw[arr] (cal) -- (gate);
+\draw[arr] (gate) -- node[left, font=\scriptsize]{pass} (gen);
+\draw[arr] (gate) -- node[right, font=\scriptsize]{fail} (real);
+\draw[arr] (gen) -- (report);
+\draw[arr] (real) -- (report);
+\draw[arr, dashed] (gen.west) -| node[pos=0.25, above, font=\scriptsize]{audit every $A$} (collect.south);
+\end{tikzpicture}
+\caption{In-run surrogate protocol for one propagation model. Antenna gains, interference aggregation and SINR/INR are computed by SHARC as usual in every snapshot.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Per-link real terrain in P.452}
+SHARC uses real terrain through a base-station database, computing the P.452 loss of each BS once, before the run. To evaluate the surrogate where terrain matters inside the snapshot loop, we added an option to the P.452 model (\texttt{per\_link\_terrain}) that, at every snapshot, converts the stations' simulator coordinates to latitude and longitude (spherical-Earth ENU frame centered on the IMT topology), samples the terrain profile between the interferer and the victim from a GeoTIFF every 100~m (SRTM~\cite{farr2007srtm} at 50~m resolution in our tests), and runs P.452 on that profile, one call per path, with the model's random draws.
+
+\section{Evaluation Methodology}\label{sec:evaluation}
+Let $F$ and $G$ be the empirical CDFs of the real and generated losses on the same paths. We use:
+\begin{itemize}
+\item the Wasserstein-1 distance~\cite{villani2009} $\Wone=\int|G(t)-F(t)|\,dt$, in dB, the area between the two CDFs, read as the average shift between them; this is our main metric;
+\item the Kolmogorov--Smirnov statistic $\mathrm{KS}=\sup_t|G(t)-F(t)|$;
+\item the percentile errors $G^{-1}(q)-F^{-1}(q)$ for $q\in\{0.1,1,5,50,95,99,99.9\}\,\%$; the lower tail (low loss, high interference) matters most;
+\item the conditional $\Wone$: the mean of $\Wone$ over five equal-population distance bands, to check that the surrogate is right \emph{where} it is applied and not only in aggregate; for terrain we use $3\times3$~km cells instead;
+\item the calibration of the probability integral transform (PIT)~\cite{gneiting2007}: $u=G(L\mid\bm c)$ evaluated at the real losses must be uniform; we report $\mathrm{KS}(u,\mathcal U(0,1))$ and compare it with the Dvoretzky--Kiefer--Wolfowitz (DKW) band~\cite{massart1990} $\epsilon_{95}=\sqrt{\ln(2/0.05)/(2n)}$.
+\end{itemize}
+Two references calibrate these numbers. The \emph{Monte Carlo floor} is the same metric between two independent sets of SHARC snapshots; the surrogate cannot be expected to go below it. The \emph{Gaussian baseline} is $L=a+b\log_{10}d+\Nrm(0,\sigma^2)$ fitted on the same training data.
+
+To decide whether the surrogate is distinguishable from a new run of the simulator we split the test snapshots into halves $A$ and $B$ and compute
+\begin{equation}\label{eq:delta}
+\Delta=\Wone\!\left(G_A,F_B\right)-\Wone\!\left(F_A,F_B\right),
+\end{equation}
+where both terms compare independent samples of the same size. A 95\,\% confidence interval for $\Delta$ is obtained with a block bootstrap~\cite{kunsch1989} that resamples whole snapshots (300 replicates), with the surrogate and SHARC paired on the same snapshots. If the interval contains zero, the surrogate is as close to SHARC as SHARC with another seed.
+
+\section{Experimental Setup}\label{sec:setup}
+
+\subsection{Scenarios and their parameters}
+Table~\ref{tab:scenarios} lists the four main scenarios. All operate at 3.5~GHz with a 100~MHz IMT bandwidth, downlink, one cluster without wrap-around, and full load (all BSs active). The BS antenna is the ITU-R M.2101 array model~\cite{itur_m2101} of the IMT\_TO\_SES campaign of SHARC: $8\times8$ elements with half-wavelength spacing, element gain 3.65~dBi, horizontal and vertical half-power beamwidths of $90^\circ$ and $65^\circ$, front-to-back ratio $A_m=30$~dB, vertical side-lobe attenuation $\mathrm{SLA}_v=30$~dB, and mechanical down-tilt of $6^\circ$. UEs have an omnidirectional element of $-4$~dBi at 1.5~m, $k=3$ UEs per BS, are outdoor and are placed uniformly in distance and azimuth with a minimum BS--UE separation of 35~m.
+
+The earth station (ES) victim of S3 and S4 has an omnidirectional 0~dBi antenna at 15~m. The P.452 parameters are: time percentage $p$ drawn uniformly in $[0,50]$\,\% per path (\texttt{percentage\_p: RANDOM}); P.2108 terrestrial clutter loss at both ends with a random location percentage; refractivity gradient $\Delta N=60$~N-units/km; sea-level surface refractivity $N_0=352.58$; distance from the coast $D_{ct}=100$~km and $D_{cr}=101$~km; transmitter and receiver antenna heights $H_{te}=10$~m and $H_{re}=15$~m above ground; horizontal polarization; air temperature 293.15~K and pressure 1\,017~hPa. Without per-link terrain, P.452 uses a profile without obstacles.
+
+\begin{table}[!t]
+\centering
+\caption{Reference scenarios}\label{tab:scenarios}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}lXX@{}}
+\toprule
+ & Network and path & Propagation (random parts) \\
+\midrule
+S1 & Macrocell, ISD 500~m, 57 BSs at 25~m; UE--serving BS, 171 paths/snapshot & UMa~\cite{3gpp38900} (LOS/NLOS, shadowing $\sigma=4/6$~dB) \\
+S2 & Hotspots of 100~m radius, ISD 500~m, BSs at 10~m; UE--serving BS, 171 paths & UMi (LOS/NLOS, $\sigma=4/7.82$~dB) \\
+S3 & Hotspots, ISD 1\,000~m, BSs at 10~m, ES 3~km from the center; BS$\to$ES, 57 paths & P.452 + P.2108 clutter ($p$, clutter, positions) \\
+S4 & Hotspots, ISD 8\,000~m (1--20~km from the ES), ES at ROEN, Eusébio, Brazil; BS$\to$ES & S3 + per-link SRTM terrain profile \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Surrogate parameters}
+Table~\ref{tab:params} describes every parameter of the \texttt{general.ia\_path\_loss} block and its default.
+
+\begin{table*}[!t]
+\centering
+\caption{Parameters of the surrogate (\texttt{general.ia\_path\_loss}) and their defaults}\label{tab:params}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Parameter & Default & Meaning \\
+\midrule
+\texttt{enabled} & false & Turns the in-run surrogate on. \\
+\texttt{train\_snapshots} ($T$) & 1\,000 & Snapshots simulated with the real models; their paths are the training, calibration and check data. \\
+\texttt{validation\_fraction} ($v$) & 0.1 & Fraction of the last training snapshots held out: first half for calibration, second half for the gate (and early stopping on all of it). \\
+\texttt{apply\_to} & both & Which propagation models are replaced: IMT--IMT (\texttt{imt}), IMT--system (\texttt{system}) or both. \\
+\texttt{max\_train\_samples} & 500\,000 & Path budget per model; each snapshot is sub-sampled to $\lceil 500\,000/T\rceil$ paths. \\
+\texttt{absolute\_position} & false & Adds the station coordinates and the Fourier features of (\ref{eq:fourier}); needed when the loss depends on the place (terrain). \\
+\texttt{position\_fourier\_periods\_km} ($\mathcal P$) & 48, 24, 12, 6 & Periods of the Fourier features; they set the spatial resolution of the learned loss map. \\
+\texttt{max\_w1\_db} ($\tau_W$) & 0.5~dB & Maximum $\Wone$ on the check set; also sets the power requirement $s/\sqrt{n}\le\tau_W/2$. \\
+\texttt{max\_percentile\_error\_db} ($\tau_P$) & 1.0~dB & Maximum error of the 1--99\,\% percentiles beyond twice their sampling standard error. \\
+\texttt{only\_if\_faster} & true & Use the surrogate only where it is faster per call than the real model. \\
+\texttt{audit\_every} ($A$) & 0 & Every $A$ surrogate snapshots, also run the real model to measure the error (0 disables). \\
+\texttt{pretrained\_dir} & (empty) & Folder with models saved by an earlier run; nothing is trained and the first $T$ snapshots only certify them. \\
+\texttt{ensemble\_size} ($M$) & 3 & Number of flows (different seeds) in the mixture. \\
+\texttt{bias\_correction} & true & Mean-level calibration of Section~\ref{sec:calibration}. \\
+\texttt{hidden\_units} ($H$) & 64 & Units per hidden layer of the MLP (128 recommended with terrain). \\
+\texttt{spline\_layers} ($J$), \texttt{spline\_bins} ($K$) & 2, 8 & Number of spline layers and bins per spline; spline range $B=4$ standardized units. \\
+\texttt{max\_epochs}, \texttt{patience} & 200, 12 & Training length and early-stopping patience (epochs). \\
+\texttt{batch\_size}, \texttt{learning\_rate} & 2\,048, $3\times10^{-3}$ & Adam mini-batch (reduced for small sets, Section~\ref{sec:method}) and initial step. \\
+\texttt{seed} & 0 & Seed of training and sub-sampling; the draws during the run are seeded by each snapshot's seed. \\
+\texttt{save\_models}, \texttt{report\_figures} & true, true & Save the trained models and write the CDF figures next to the results. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Protocols and implementation}
+\emph{Offline study (S1--S3).} SHARC was run for 10\,000 snapshots per scenario, storing the relative position $(\Delta x,\Delta y)$ of each path and its loss. The flow, conditioned on $(\Delta x/R,\Delta y/R,\log_{10}d)$ with a single member and without calibration (this study predates both), was trained on snapshots 1--3\,000 (2\,700 for fitting, 300 for early stopping) and generated one loss per path for snapshots 3\,001--10\,000, never seen in training: $1.197\times10^6$ test paths for S1 and S2 and $3.99\times10^5$ for S3.
+
+\emph{End-to-end runs.} The in-run surrogate and the traditional simulator were run with the same seed. Because each snapshot's geometry depends only on its seed, both runs have the same positions in every snapshot; only the path loss draws differ. Wall-clock times are those reported by SHARC.
+
+\emph{Implementation.} PyTorch~\cite{paszke2019} 2.15 on a 4-core CPU without GPU, NumPy 1.26, Python 3.12. The code is part of SHARC's \texttt{sharc/ia} package; the scenarios, scripts and raw results are in its \texttt{ia\_pathloss} folder.
+
+\section{Results}\label{sec:results}
+
+\subsection{Path-loss fidelity}
+Table~\ref{tab:fidelity} and Fig.~\ref{fig:cdfs} compare the flow with SHARC on the 7\,000 test snapshots. For S1 and S3 the flow's $\Wone$ (0.067 and 0.059~dB) is about twice the Monte Carlo floor between two sets of SHARC snapshots, in hundredths of a dB, while the Gaussian baseline is off by 3.4 and 2.5~dB. The baseline cannot represent the LOS/NLOS mixture (S1) nor the clutter plateau of S3, where about 3\,\% of the paths have losses below 140~dB; it misses the 1\,\% percentile of S3 by 17~dB, whereas the flow is within 0.01~dB. The conditional $\Wone$ shows that the flow is right per distance band, close to the floor.
+
+S2 (UMi) shows a systematic shift of the mean level of $-0.23$~dB, growing with distance (from $-0.04$ to $-0.45$~dB). Longer training did not change the validation likelihood (1.1477 versus 1.1479 nats), and a fine-tuning with a smaller step changed the sign of the shift: at this level the mean is within the training noise of a single flow, a point we return to in Section~\ref{sec:ablations}. The PIT KS values (0.003--0.010) are below the conservative DKW band computed with the number of snapshots (0.016) but above the band for independent paths (0.001--0.002): the calibration is good, not perfect.
+
+\begin{table}[!t]
+\centering
+\caption{Path-loss fidelity on the 7\,000 test snapshots (dB unless noted)}\label{tab:fidelity}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Metric (flow vs. SHARC) & S1 UMa & S2 UMi & S3 P.452 \\
+\midrule
+$\Wone$, flow & 0.067 & 0.242 & 0.059 \\
+$\Wone$, Monte Carlo floor & 0.031 & 0.015 & 0.027 \\
+$\Wone$, Gaussian baseline & 3.35 & 2.26 & 2.51 \\
+KS, flow & 0.002 & 0.008 & 0.004 \\
+Error P1 / P0.1, flow & $+0.13/+0.11$ & $+0.17/+0.11$ & $0.00/-0.05$ \\
+Error P1, Gaussian & $+2.63$ & $-6.36$ & $+17.39$ \\
+Conditional $\Wone$, flow (floor) & 0.077 (0.045) & 0.249 (0.044) & 0.080 (0.049) \\
+PIT KS & 0.004 & 0.010 & 0.003 \\
+Test NLL, flow / Gaussian (nats) & 3.52 / 3.86 & 3.74 / 3.91 & 3.15 / 3.41 \\
+Training time (s), epochs & 164, 48 & 62, 20 & 67, 63 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/cdfs.pdf}
+\caption{CDF of the path loss on the 7\,000 test snapshots: SHARC, the flow trained on the first 3\,000 snapshots, and the log-distance Gaussian baseline. Top: whole CDF; bottom: lower tail (low loss, high interference) in log scale.}
+\label{fig:cdfs}
+\end{figure*}
+
+\subsection{Is the flow distinguishable from a new SHARC run?}
+Table~\ref{tab:confidence} gives the indistinguishability test of~(\ref{eq:delta}) with $A$ = snapshots 3\,001--6\,500 and $B$ = 6\,501--10\,000. For S1 and S3 the 95\,\% interval of $\Delta$ contains zero: at this sample size the flow cannot be told apart from running SHARC again. For S2 the difference is detectable ($\Delta=0.23$~dB), consistent with the mean-level shift above, but all its percentile errors stay below 0.5~dB. Note that bootstrap intervals of each $\Wone$ alone are inflated, because duplicated snapshots increase the distance; the effect cancels in $\Delta$, which is why the decision uses $\Delta$.
+
+\begin{table}[!t]
+\centering
+\caption{Indistinguishability test (block bootstrap, 95\,\% CI, dB)}\label{tab:confidence}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & S1 UMa & S2 UMi & S3 P.452 \\
+\midrule
+$\Delta$ & 0.02 $[-0.05, 0.07]$ & 0.23 $[0.15, 0.26]$ & 0.02 $[-0.02, 0.05]$ \\
+Error P1, flow & 0.12 $[0.04, 0.20]$ & 0.17 $[0.10, 0.24]$ & 0.05 $[-0.14, 0.24]$ \\
+Error P0.1, flow & 0.11 $[-0.06, 0.29]$ & 0.05 $[-0.13, 0.26]$ & $-0.17$ $[-0.54, 0.20]$ \\
+Verdict & indistinguishable & detectable & indistinguishable \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{How many training snapshots?}
+Fig.~\ref{fig:learning} shows the conditional $\Wone$ for 300, 1\,000 and 3\,000 training snapshots on the same test set. S1 is already close to its floor with 300 snapshots (51\,300 paths); S3, with 57 paths per snapshot and a rare low-loss tail, needs about 3\,000 (0.40, 0.13 and 0.08~dB); S2 stays near 0.2~dB because it is limited by the mean-level shift, not by data.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/learning.pdf}
+\caption{Conditional $\Wone$ (mean over five distance bands) versus the number of training snapshots, on the same 7\,000 test snapshots. Dotted lines: Monte Carlo floor.}
+\label{fig:learning}
+\end{figure}
+
+\subsection{End-to-end results and run time}
+Table~\ref{tab:e2e} reports the simulation outputs, not the path loss. With UMa (S1, 1\,000 snapshots, 300 for training, speed criterion disabled to measure accuracy), the IMT downlink SINR of the 700 surrogate snapshots has $\Wone=0.057$~dB with respect to the traditional run (KS $p=0.81$). With P.452 (S3), the INR at the earth station is statistically identical to the traditional run both when training in the run and with a pre-trained model.
+
+The speed-up follows the share of the snapshot spent in propagation. For P.452 the surrogate takes 1--5~ms per call against 70--400~ms for the real model, and a 10\,000-snapshot S3 run drops from 12~min~21~s to 6~min~29~s when training on 3\,000 snapshots in the run (1.9$\times$), and to 2~min~33~s with a pre-trained model certified on 50 snapshots (4.8$\times$). With per-link terrain (S4, 3\,000 snapshots, 900 for training), the run is 3.0 times faster. For UMa and UMi the surrogate is \emph{slower} than the model it replaces (13--16~ms versus about 4~ms per call, since the model is a closed-form expression), so the speed criterion keeps the real model.
+
+The in-run S3 result (KS $p=0.035$, $+0.3$~dB in the mean INR) was obtained with the first version of the protocol (single flow, no calibration); it is the case that motivated the ensemble and the calibration. The S4 INR tail differences ($+1.4$ and $+1.8$~dB at the 95th and 99th percentiles) are within the sampling noise of those percentiles for 2\,100 snapshots ($\pm4.2$ and $\pm8.9$~dB, two standard deviations).
+
+\begin{table}[!t]
+\centering
+\caption{End-to-end comparison with the traditional run (same seed)}\label{tab:e2e}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scenario, output & Run time & Speed-up & $\Wone$ (dB) & KS $p$ \\
+\midrule
+S1 UMa, IMT DL SINR (1\,000 snap.) & --- & --- & 0.057 & 0.81 \\
+S3 P.452, INR (2\,000 snap., $T=600$) & 139 vs.\ 222~s & 1.6$\times$ & 0.26 & 0.71 \\
+S3 P.452, INR (10\,000, $T=3\,000$) & 389 vs.\ 741~s & 1.9$\times$ & 0.36 & 0.035 \\
+S3 P.452, INR (10\,000, pre-trained) & 153 vs.\ 741~s & 4.8$\times$ & 0.10 & 0.94 \\
+S4 terrain, INR (3\,000, $T=900$) & 228 vs.\ 686~s & 3.0$\times$ & 0.36 & 0.088 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Real terrain}
+When the loss depends on the place, a surrogate conditioned on distance alone matches the aggregate CDF but not the loss at each location. Using the same per-link P.452 model around the ROEN radio observatory site (Eusébio, Brazil), with 57 BSs drawn on land 1--24~km from the earth station in each of 3\,000 snapshots (900 for training, 2\,100 for testing, $1.197\times10^5$ test paths), we compared three conditionings (Fig.~\ref{fig:terrain}). The aggregate $\Wone$ is small for all of them (0.11, 0.10 and 0.36~dB), but the mean $\Wone$ per $3\times3$~km cell is 5.11~dB with distance only (RMS error of the cell means 6.07~dB), 2.14~dB with raw coordinates, and 0.86~dB with the Fourier features of (\ref{eq:fourier}), against a Monte Carlo floor of 0.70~dB. Per path, the surrogate takes 0.003~ms against 3.6~ms for the profile extraction and the P.452 computation.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/terrain.pdf}
+\caption{Per-link real terrain around the earth station (star): mean error of the flow per $3\times3$~km cell on the 2\,100 test snapshots. (a) Flow conditioned on distance only; (b) flow conditioned on position with Fourier features. Gray: terrain above 50~m (the coastal ranges to the west); light blue: sea.}
+\label{fig:terrain}
+\end{figure*}
+
+\subsection{Robustness across 16 scenarios}
+Table~\ref{tab:matrix} summarizes 16 scenarios run inside SHARC with an audit every two surrogate snapshots and the speed criterion disabled, varying the propagation model, the frequency (0.7--26~GHz), the link direction, and which system is the victim. IMT--IMT scenarios used 300 snapshots (200 for training); IMT--system scenarios, which have few paths per snapshot, used 1\,000 (700 for training), and P.619 4\,000 (3\,000). The surrogate was approved in 15 scenarios with audit $\Wone$ between 0.002 and 0.27~dB and a mean bias of at most 0.27~dB. It was rejected for INDOOR, where the loss depends on walls and buildings that the geometric features do not describe; the run then kept the real model. With the default speed criterion, it would be used only for P.452 and P.619, with gains of 4.7--80 times per call.
+
+\begin{table}[!t]
+\centering
+\caption{Sixteen scenarios: audit against the real model on the same snapshots}\label{tab:matrix}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scenarios & \# & Audit $\Wone$ (dB) & Used / gain \\
+\midrule
+UMa, DL and UL, 0.7 / 3.5 / 26~GHz & 4 & 0.15--0.18 & no (fast model) \\
+UMi, DL and UL & 2 & 0.12 & no \\
+ABG, TerrestrialSimple, TVRO & 3 & 0.05--0.15 & no \\
+P.452 + clutter (DL, IMT victim, 26~GHz) & 3 & 0.08--0.18 & yes, 18--80$\times$ \\
+P.452, fixed $p$, no clutter & 1 & 0.002 & yes, 49$\times$ \\
+P.452, per-link terrain & 1 & 0.24 & yes, 24$\times$ \\
+P.619 to a visible GSO satellite & 1 & 0.27 & yes, 4.7$\times$ \\
+INDOOR (InH office) & 1 & rejected & real model kept \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablations}\label{sec:ablations}
+\emph{Ensemble.} On S1--S3 (1\,000 training snapshots, 9\,000 test), with calibration, nine single flows and three disjoint ensembles of three were compared. The mean $\Wone$ barely changes (0.107/0.125/0.110~dB for one flow, 0.091/0.126/0.079~dB for three), but the spread of $\Wone$ across trainings falls from $\pm0.04$--$0.05$ to $\pm0.01$~dB, the worst $\Wone$ from 0.16--0.23 to 0.10--0.14~dB, and the worst P1 error from 0.37/0.21/0.84 to 0.04/0.21/0.39~dB. The ensemble does not remove a bias shared by all members (all five S2 flows of an earlier test were biased low, by $-0.04$ to $-0.22$~dB), but it removes the dependence on an unlucky seed, at the cost of 16--36~s of training per extra flow.
+
+\emph{Mean-level calibration.} On S2, the calibration moved the bias of the worst flow from $-0.235$ to $-0.007$~dB and its $\Wone$ from 0.236 to 0.122~dB. A first version with ten distance bands on 25\,000 calibration paths introduced band errors of up to 0.39~dB, identical for different flows, i.e., it fitted calibration noise; the minimum of 20\,000 paths per band and the significance rule fix this.
+
+\emph{Terrain tail.} In the 16-scenario matrix, the per-link terrain scenario with one flow showed a $-2.30$~dB error at the 1st percentile. On the ROEN data, three flows halve the aggregate $\Wone$ (0.31 to 0.14~dB), bring the per-cell $\Wone$ to the floor (0.72 against 0.70~dB) and remove a $-1.55$~dB error at the 99th percentile, whereas a larger spline ($3\times16$) alone worsens the per-cell error and doubling the training data adds little. Inside SHARC, three flows bring the audit to $\Wone=0.24$~dB and the P1 error to $-1.65$~dB, within the $\pm1.60$~dB sampling noise of the P1 difference for 8\,550 audited paths.
+
+\emph{Small training sets and the power of the gate.} With P.619 only about ten BSs are active per snapshot, so 700 training snapshots give about 7\,000 paths. Training first stopped after 0.9~s (about 50 optimizer steps); with the minimum of 50 steps per epoch it trained for 37~s. The gate then accepted the flow with a check $\Wone$ of 0.17~dB on 386 paths, while the audit measured 0.72~dB ($-0.69$~dB bias): the standard error of the mean alone was 0.41~dB, so the check had no power. With the power requirement the gate rejects this case and asks for more snapshots; with 3\,000 training snapshots the flow is accepted and the audit agrees ($\Wone=0.27$~dB, 4.7$\times$ faster per call). Every scenario that passed before still passes (standard errors 0.10--0.22~dB).
+
+\section{Discussion}\label{sec:discussion}
+\emph{When to use it.} The surrogate pays off when the propagation model is both random and expensive: P.452 with random $p$ or clutter, per-link terrain, P.619. For closed-form models (FSPL, UMa, UMi) the speed criterion keeps the real model. If the path loss of each BS is fixed during the run (e.g., P.452 with fixed $p$ over a database of BSs, as in a campaign computed once before the run), the right tool is a pre-computation, not a generative surrogate.
+
+\emph{What the validation proves.} The surrogate reproduces the simulator, including any error of the simulator's models; it says nothing about the accuracy of the models with respect to measurements. Its scope is the scenario it was trained on: a pre-trained model is only valid for the same frequency, heights, parameters and region, and the certification snapshots reject it otherwise.
+
+\emph{Independence.} The surrogate draws paths independently given the geometry, exactly as SHARC does today. A propagation model with draws shared across paths of a snapshot (spatially correlated shadowing, a common time percentage) would require modeling the joint distribution of the snapshot.
+
+\emph{Extreme tails.} Errors at the 0.1th percentile oscillate by about $\pm1.3$~dB across configurations; at these probabilities the sampling noise of the reference itself is of the same order, so tighter claims require more test snapshots, not only a better model.
+
+\emph{Threats to validity.} The timings were measured on a single 4-core machine; some runs shared the CPU with others, which, if anything, penalizes the surrogate. Each scenario was generated with one master seed; the ensemble experiment quantifies the variability due to training seeds. The scenarios use a single cluster without wrap-around; the code uses the wrap-around distances when they are enabled, but this configuration was not evaluated.
+
+\section{Conclusion}\label{sec:conclusion}
+A small conditional normalizing flow, trained during the simulation on its first snapshots, reproduces the conditional distribution of the path loss of the SHARC propagation models well enough that the INR and SINR distributions of the study are statistically unchanged, and it accelerates P.452 studies by 1.6--4.8 times end to end. The key to using it safely is the gate: an explicit comparison with the real model on held-out snapshots, which accounts for the sampling noise and for its own statistical power, and which falls back to the real model when it cannot certify the surrogate. Future work includes conditioning on frequency, heights and model parameters so that one model serves a family of scenarios, features for indoor and building-entry losses, and joint models for propagation models with correlated draws.
+
+\section*{Data and Code Availability}
+The implementation (\texttt{sharc/ia}), the scenarios, the scripts that reproduce every table and figure, and a user manual (\texttt{manual\_ia.md}) are in the authors' fork of SHARC~\cite{sharc}, branch \texttt{sharc\_ia} [repository URL to be provided]. The SRTM terrain is public and is downloaded by the scripts.
+
+\section*{Acknowledgment}
+[Acknowledgments and funding to be completed by the authors.]
+
+\section*{Use of Generative AI}
+[To be reviewed by the authors before submission, according to the journal's policy.] An AI assistant (Claude, Anthropic) was used to write and test parts of the code and to draft this manuscript. All experiments were run with the code in the repository, and the authors are responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
