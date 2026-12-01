@@ -1085,14 +1085,14 @@ class StationFactory(object):
             x = np.array([param.x])
             y = np.array([param.y])
         elif param.location.upper() == "CELL":
-            x, y, _, _ = StationFactory.get_random_position(
+            x, y, _, _, _ = StationFactory.get_random_position(
                 1, topology, random_number_gen,
                 param.min_dist_to_bs, True,
             )
             x = np.array(x)
             y = np.array(y)
         elif param.location.upper() == "NETWORK":
-            x, y, _, _ = StationFactory.get_random_position(
+            x, y, _, _, _ = StationFactory.get_random_position(
                 1, topology, random_number_gen,
                 param.min_dist_to_bs, False,
             )
@@ -1117,8 +1117,8 @@ class StationFactory(object):
                 if (radius > param.min_dist_to_bs) & (
                         radius < param.max_dist_to_bs):
                     break
-            x = np.array(dist_x)
-            y = np.array(dist_y)
+            x = np.array([dist_x])
+            y = np.array([dist_y])
         else:
             sys.stderr.write(
                 "ERROR\nFSS-ES location type {} not supported".format(
@@ -1254,42 +1254,43 @@ class StationFactory(object):
                     [param.geometry.location.fixed.y],
                 )
             case "CELL":
-                x, y, _, _ = StationFactory.get_random_position(
+                x, y, _, _, _ = StationFactory.get_random_position(
                     1, topology, random_number_gen,
                     param.geometry.location.cell.min_dist_to_bs, True,
                 )
                 x = np.array(x)
                 y = np.array(y)
             case "NETWORK":
-                x, y, _, _ = StationFactory.get_random_position(
+                x, y, _, _, _ = StationFactory.get_random_position(
                     1, topology, random_number_gen,
                     param.geometry.location.network.min_dist_to_bs, False,
                 )
                 x = np.array(x)
                 y = np.array(y)
             case "UNIFORM_DIST":
-                # ES is randomly (uniform) created inside a circle of radius
-                # equal to param.max_dist_to_bs
-                if param.geometry.location.uniform_dist.min_dist_to_bs < 0:
+                # ES is randomly (uniform) created inside an annulus around
+                # the simulator origin, between min_dist_to_center and
+                # max_dist_to_center
+                min_dist = param.geometry.location.uniform_dist.min_dist_to_center
+                max_dist = param.geometry.location.uniform_dist.max_dist_to_center
+                if min_dist < 0:
                     sys.stderr.write(
-                        "ERROR\nInvalid minimum distance from Single ES to BS: {}".format(
-                            param.geometry.location.uniform_dist.min_dist_to_bs, ), )
+                        "ERROR\nInvalid minimum distance from Single ES to center: {}".format(
+                            min_dist, ), )
+                    sys.exit(1)
+                if max_dist <= min_dist:
+                    sys.stderr.write(
+                        "ERROR\nInvalid maximum distance from Single ES to center: "
+                        "{} <= min_dist_to_center ({})".format(max_dist, min_dist), )
                     sys.exit(1)
                 while (True):
-                    dist_x = random_number_gen.uniform(
-                        -param.geometry.location.uniform_dist.max_dist_to_bs,
-                        param.geometry.location.uniform_dist.max_dist_to_bs,
-                    )
-                    dist_y = random_number_gen.uniform(
-                        -param.geometry.location.uniform_dist.max_dist_to_bs,
-                        param.geometry.location.uniform_dist.max_dist_to_bs,
-                    )
+                    dist_x = random_number_gen.uniform(-max_dist, max_dist)
+                    dist_y = random_number_gen.uniform(-max_dist, max_dist)
                     radius = np.sqrt(dist_x**2 + dist_y**2)
-                    if (radius > param.geometry.location.uniform_dist.min_dist_to_bs) & (
-                            radius < param.geometry.location.uniform_dist.max_dist_to_bs):
+                    if (radius > min_dist) & (radius < max_dist):
                         break
-                x = np.array(dist_x)
-                y = np.array(dist_y)
+                x = np.array([dist_x])
+                y = np.array([dist_y])
             case _:
                 sys.stderr.write(
                     "ERROR\nSingle-ES location type {} not supported".format(
