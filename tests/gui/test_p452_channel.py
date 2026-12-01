@@ -28,6 +28,7 @@ def _load_in_engine(y, tmp_path):
 @pytest.mark.parametrize("polarization", ["horizontal", "vertical"])
 @pytest.mark.parametrize("clutter", [False, True])
 def test_p452_with_and_without_clutter_reaches_the_engine(win, tmp_path, polarization, clutter):
+    """Check that p452 with and without clutter reaches the engine."""
     from core.yaml_builder import build_yaml_structure
     win.var_system.set("SINGLE_EARTH_STATION")
     win.se_channel_model.set("P452")
@@ -51,6 +52,7 @@ def test_p452_with_and_without_clutter_reaches_the_engine(win, tmp_path, polariz
 
 
 def test_legacy_numeric_polarization_falls_back_to_horizontal(win):
+    """Check that legacy numeric polarization falls back to horizontal."""
     from core.yaml_builder import build_yaml_structure
     win.var_system.set("SINGLE_EARTH_STATION")
     win.se_channel_model.set("P452")
@@ -59,6 +61,7 @@ def test_legacy_numeric_polarization_falls_back_to_horizontal(win):
 
 
 def test_database_options_reach_the_yaml_and_the_engine(win, tmp_path):
+    """Check that database options reach the yaml and the engine."""
     from core.yaml_builder import build_yaml_structure
     win.var_system.set("SINGLE_EARTH_STATION")
     win.se_channel_model.set("P452")
@@ -90,6 +93,7 @@ def test_database_options_reach_the_yaml_and_the_engine(win, tmp_path):
 
 
 def test_raster_paths_are_written_absolute(win):
+    """Check that raster paths are written absolute."""
     from core.yaml_builder import build_yaml_structure
     win.var_system.set("SINGLE_EARTH_STATION")
     win.p452_zone_raster.set("zones.tif")
@@ -98,6 +102,7 @@ def test_raster_paths_are_written_absolute(win):
 
 
 def test_override_status_lists_what_is_missing_then_apply_fixes_it(win):
+    """Check that override status lists what is missing then apply fixes it."""
     section = win.tab_station.chan_section
     win.se_channel_model.set("P452")
     win.se_loc_type.set("FIXED")
@@ -116,6 +121,7 @@ def test_override_status_lists_what_is_missing_then_apply_fixes_it(win):
 
 
 def test_session_save_and_load_keeps_database_options(win):
+    """Check that session save and load keeps database options."""
     from ui.tabs.assets.ses_tab.ses_persistence import SESPersistence
     win.p452_override_from_db.set(True)
     win.p452_profile_source.set("grid")
@@ -133,6 +139,7 @@ def test_session_save_and_load_keeps_database_options(win):
 
 
 def test_use_loaded_terrain_fills_grid_profiles_and_worldcover_heights(win, tmp_path, monkeypatch):
+    """Check that use loaded terrain fills grid profiles and worldcover heights."""
     from pathlib import Path
     from types import SimpleNamespace
     from core.yaml_builder import build_yaml_structure

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 # Import the SharcVar from your newly refactored state.py
 from core.state import SharcVar
 
+
 class VictimStateManager(QObject):
     """
     Gerencia as variáveis para a aba Victim (Single Space Station) usando PySide6.
@@ -45,6 +46,7 @@ class VictimStateManager(QObject):
         self.vars[key] = SharcVar(value)
 
     def save_to_file(self, parent_widget=None):
+        """Save the to file."""
         data = {k: v.get() for k, v in self.vars.items()}
 
         path, _ = QFileDialog.getSaveFileName(
@@ -59,6 +61,7 @@ class VictimStateManager(QObject):
                 QMessageBox.critical(parent_widget, "Erro", str(e))
 
     def load_from_file(self, callback_after_load=None, parent_widget=None):
+        """Load the from file."""
         path, _ = QFileDialog.getOpenFileName(parent_widget, "Carregar Victim Config", "", "JSON (*.json)")
         if not path:
             return

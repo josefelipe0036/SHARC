@@ -29,6 +29,7 @@ _STOPS = [(0.19, 0.07, 0.23), (0.25, 0.39, 0.76), (0.11, 0.73, 0.80), (0.36, 0.9
 
 
 def band_color(k: int) -> Tuple[float, float, float]:
+    """Band color."""
     return _STOPS[min(k, len(_STOPS) - 1)]
 
 

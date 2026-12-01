@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, 
-    QLabel, QLineEdit, QPushButton, QCheckBox, QComboBox, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox,
+    QLabel, QLineEdit, QPushButton, QCheckBox, QComboBox,
     QTableWidget, QTableWidgetItem, QMenu, QFileDialog, QMessageBox, QHeaderView
 )
 from PySide6.QtCore import Qt, Slot
@@ -57,6 +57,7 @@ def _sanitize_for_yaml(obj: Any) -> Any:
         return str(obj)
     return obj
 
+
 def _num_or_str(s: Any) -> Any:
     if s is None:
         return None
@@ -80,12 +81,14 @@ def _num_or_str(s: Any) -> Any:
     except Exception:
         return s_str
 
+
 def _sanitize_recursive(data: Any) -> Any:
     if isinstance(data, dict):
         return {k: _sanitize_recursive(v) for k, v in data.items()}
     if isinstance(data, list):
         return [_sanitize_recursive(v) for v in data]
     return _num_or_str(data)
+
 
 def _parse_mapping_text(raw_text: Any) -> Dict[str, Any]:
     text = str(raw_text or "").strip()
@@ -99,6 +102,7 @@ def _parse_mapping_text(raw_text: Any) -> Dict[str, Any]:
     if isinstance(data, dict):
         return _sanitize_recursive(data)
     return {}
+
 
 def _default_mss_dc_config(country_names: List[str]) -> Dict[str, Any]:
     names = country_names or ["Brazil"]
@@ -140,7 +144,9 @@ def _default_mss_dc_config(country_names: List[str]) -> Dict[str, Any]:
         ],
     }
 
+
 def load_param_file(filepath: str) -> Dict[str, Any]:
+    """Load the param file."""
     path = Path(filepath)
     if not path.exists():
         return {}
@@ -157,13 +163,16 @@ def load_param_file(filepath: str) -> Dict[str, Any]:
         print(f"Error loading {path}: {e}")
         return {}
 
+
 def deep_merge(base_dict: Dict[str, Any], new_dict: Dict[str, Any]) -> Dict[str, Any]:
+    """Deep merge."""
     for key, value in new_dict.items():
         if isinstance(value, dict) and key in base_dict and isinstance(base_dict[key], dict):
             deep_merge(base_dict[key], value)
         else:
             base_dict[key] = value
     return base_dict
+
 
 def _sanitize_filename(name: str, max_len: int = 140) -> str:
     name = name.strip()
@@ -174,6 +183,7 @@ def _sanitize_filename(name: str, max_len: int = 140) -> str:
     if len(name) > max_len:
         name = name[:max_len].rstrip()
     return name
+
 
 def _normalize_topology_type(t: str) -> str:
     if not t:
@@ -199,11 +209,13 @@ def _normalize_topology_type(t: str) -> str:
         return "MSS_DC"
     return raw
 
+
 def _normalize_raster_encoding(value: Any) -> str:
     raw = str(value or "").strip()
     legacy = {"Uniforme": "uniform", "Denspop": "indexed", "": "uniform"}
     enc = legacy.get(raw, raw.lower())
     return enc if enc in {"uniform", "density", "indexed"} else "uniform"
+
 
 def _normalize_imt_spectral_mask(value: Any) -> str:
     raw = str(value or "").strip()
@@ -218,6 +230,7 @@ def _normalize_imt_spectral_mask(value: Any) -> str:
     }
     return mapping.get(low, raw)
 
+
 def _normalize_adjacent_antenna_model(value: Any) -> str:
     raw = str(value or "").strip()
     if not raw:
@@ -231,6 +244,7 @@ def _normalize_adjacent_antenna_model(value: Any) -> str:
         "f1336": "SINGLE_ELEMENT",
     }
     return mapping.get(low, raw)
+
 
 def _normalize_imt_channel_model(value: Any) -> str:
     raw = str(value or "").strip()
@@ -249,6 +263,7 @@ def _normalize_imt_channel_model(value: Any) -> str:
     }
     return mapping.get(low, raw)
 
+
 def _normalize_num_imt_buildings(value: Any) -> Any:
     parsed = _num_or_str(value)
     if parsed is None:
@@ -256,6 +271,7 @@ def _normalize_num_imt_buildings(value: Any) -> Any:
     if isinstance(parsed, str):
         return "ALL" if parsed.strip().upper() == "ALL" else parsed.strip()
     return int(parsed)
+
 
 def _consolidate_param_p452(block: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(block, dict):
@@ -273,6 +289,7 @@ def _consolidate_param_p452(block: Dict[str, Any]) -> Dict[str, Any]:
         del block["p452"]
         return block
     return block
+
 
 def _yaml_safe_dump(data: Dict[str, Any], out_path: Path) -> None:
     sanitized_data = _sanitize_for_yaml(data)
@@ -294,11 +311,12 @@ class GeneralTab(QWidget):
     """
     Manages the 'General' tab for simulation parameters in PySide6.
     """
+
     def __init__(self, app, parent_frame=None):
         super().__init__(parent_frame)
         self.app = app
         self.data_collectors = []
-        
+
         self.use_random_seed = False
 
         self._build_ui()
@@ -306,6 +324,7 @@ class GeneralTab(QWidget):
         self._update_preview()
 
     def register_data_collector(self, collector_func):
+        """Register the data collector."""
         self.data_collectors.append(collector_func)
 
     def _build_ui(self):
@@ -320,7 +339,7 @@ class GeneralTab(QWidget):
         self.menu_files.addAction(qta.icon('mdi.content-save'), "Save Current Preset (.json)", self.save_config)
         self.menu_files.addAction(qta.icon('mdi.folder-open'), "Load Preset (.json)", self.load_config)
         self.btn_files.setMenu(self.menu_files)
-        
+
         toolbar_layout.addWidget(self.btn_files)
         toolbar_layout.addStretch()
         main_layout.addLayout(toolbar_layout)
@@ -396,7 +415,7 @@ class GeneralTab(QWidget):
         # --- Variables Table UI ---
         var_group = QGroupBox("Parameter Sweep (optional)")
         var_layout = QVBoxLayout(var_group)
-        
+
         var_tools = QHBoxLayout()
         btn_add_var = QPushButton("+ Add Variable")
         btn_add_var.clicked.connect(self._var_add)
@@ -406,7 +425,7 @@ class GeneralTab(QWidget):
         btn_rm_var = QPushButton("Remove")
         btn_rm_var.setIcon(qta.icon('mdi.delete-outline'))
         btn_rm_var.clicked.connect(self._var_remove)
-        
+
         var_tools.addWidget(btn_add_var)
         var_tools.addWidget(btn_edit_var)
         var_tools.addWidget(btn_rm_var)
@@ -431,7 +450,7 @@ class GeneralTab(QWidget):
         self.menu_actions = QMenu(self)
         self.menu_actions.addAction(qta.icon('mdi.rocket-launch'), "Batch Generate (from Table Variables)", self.save_yaml_to_yamldir)
         self.btn_actions.setMenu(self.menu_actions)
-        
+
         self.btn_actions.hide()  # substituído pelo botão Run da barra de ferramentas
         bot_layout.addWidget(self.btn_actions)
         bot_layout.addStretch()
@@ -461,13 +480,13 @@ class GeneralTab(QWidget):
             sharc_var.value_changed.connect(lambda v: widget.setText(str(v)))
             widget.textChanged.connect(lambda t: sharc_var.set(t))
             widget.setText(str(sharc_var.get()))
-        
+
         elif isinstance(widget, QComboBox):
             widget.setEditable(True)
             sharc_var.value_changed.connect(lambda v: widget.setCurrentText(str(v)))
             widget.currentTextChanged.connect(lambda t: sharc_var.set(t))
             widget.setCurrentText(str(sharc_var.get()))
-            
+
         elif isinstance(widget, QCheckBox):
             sharc_var.value_changed.connect(lambda v: widget.setChecked(bool(v)))
             widget.toggled.connect(lambda c: sharc_var.set(c))
@@ -563,9 +582,11 @@ class GeneralTab(QWidget):
     # =========================================================================
 
     def save_yaml_to_yamldir(self):
+        """Save the yaml to yamldir."""
         self._internal_save_logic(use_combinations=True)
 
     def save_single_yaml_snapshot(self):
+        """Save the single yaml snapshot."""
         self._internal_save_logic(use_combinations=False)
 
     def _recursive_inject(self, obj, mapping):
@@ -600,7 +621,7 @@ class GeneralTab(QWidget):
         sys_key = str(sys_type or "").strip().lower() or "system"
         base_structure = build_yaml_structure(self.app)
         combinations = [[]]
-        
+
         if use_combinations:
             vars_processed = []
             for row in range(self.var_table.rowCount()):
@@ -687,7 +708,7 @@ class GeneralTab(QWidget):
 
             if final_structure["general"].get("seed") == "RANDOM":
                 final_structure["general"]["seed"] = random.randint(1, 999999)
-            
+
             out_path = save_dir / fname
             _yaml_safe_dump(final_structure, out_path)
             generated.append(str(out_path))
@@ -751,6 +772,7 @@ class GeneralTab(QWidget):
         return False
 
     def save_config(self):
+        """Save the config."""
         table_data = []
         for r in range(self.var_table.rowCount()):
             table_data.append([
@@ -758,7 +780,7 @@ class GeneralTab(QWidget):
                 self.var_table.item(r, 1).text(),
                 self.var_table.item(r, 2).text(),
             ])
-            
+
         data = {
             "seed": self.app.var_seed.get(),
             "use_random_seed": self.use_random_seed,
@@ -779,6 +801,7 @@ class GeneralTab(QWidget):
                 json.dump(data, f, indent=4, ensure_ascii=False)
 
     def load_config(self):
+        """Load the config."""
         fpath, _ = QFileDialog.getOpenFileName(self, "Load Preset", "", "JSON Files (*.json)")
         if not fpath:
             return

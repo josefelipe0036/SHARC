@@ -19,6 +19,7 @@ SIMULATION_STATUS = dict()
 
 
 class RunnerManager:
+    """Runner manager."""
     def __init__(self, log_callback, update_row_callback):
         self.log_callback = log_callback
         self.update_row_callback = update_row_callback
@@ -212,7 +213,6 @@ print(json.dumps({{"found": found, "base": base}}))
             )
         return "echo '[VENV] No virtualenv detected. Running with system Python.'"
 
-
     def _build_remote_python_entrypoint(self, remote_path: str) -> str:
         """
         Build the remote Python command preserving configured main_cli path when possible.
@@ -239,6 +239,7 @@ print(json.dumps({{"found": found, "base": base}}))
         self.ssh_connected = False
 
     def connect_ssh_password(self, host, user, port, password):
+        """Connect the ssh password."""
         self._cleanup_connection()
         try:
             cli = paramiko.SSHClient()
@@ -267,6 +268,7 @@ print(json.dumps({{"found": found, "base": base}}))
             raise e
 
     def connect_ssh_key(self, host, user, port, key_path):
+        """Connect the ssh key."""
         self._cleanup_connection()
         try:
             k = paramiko.RSAKey.from_private_key_file(key_path)
@@ -310,6 +312,7 @@ print(json.dumps({{"found": found, "base": base}}))
             self.remote_venv_path = None
 
     def disconnect_ssh(self):
+        """Disconnect the ssh."""
         self._cleanup_connection()
         self.log_callback("[SSH] Disconnected.")
 
@@ -384,6 +387,7 @@ print(json.dumps({{"found": found, "base": base}}))
             self.log_callback(f"[TUNNEL] Error: {e}")
 
     def close_tunnel(self):
+        """Close the tunnel."""
         if self.tunnel_process:
             try:
                 self.tunnel_process.terminate()
@@ -404,12 +408,14 @@ print(json.dumps({{"found": found, "base": base}}))
     # =========================================================================
 
     def exec_command_output(self, command):
+        """Exec command output."""
         if not self.ssh_connected:
             return "Not connected."
         stdin, stdout, stderr = self.ssh_client.exec_command(command)
         return stdout.read().decode(errors="ignore")
 
     def list_remote_files(self, remote_dir):
+        """List the remote files."""
         if not self.ssh_connected:
             return []
         try:
@@ -498,10 +504,8 @@ print(json.dumps({{"found": found, "base": base}}))
             except Exception:
                 pass
 
-
-
-
     def set_remote_paths(self, base_dir=None, main_cli=None, runs_dir=None):
+        """Set the remote paths."""
         # Update remote paths without breaking existing behavior.
         changed_base = False
         if base_dir:
@@ -521,6 +525,7 @@ print(json.dumps({{"found": found, "base": base}}))
             self._detect_remote_venv(log_result=True)
 
     def detect_remote_sharc_paths(self):
+        """Detect remote sharc paths."""
         # Best-effort detection of repo base and main_cli on the remote.
         if not self.ssh_connected:
             raise RuntimeError("Not connected")
@@ -531,7 +536,7 @@ print(json.dumps({{"found": found, "base": base}}))
             "~/sharc",
             "~",
         ]
-        
+
         # Safely resolve tilde (~) expansion globally on the remote machine
         try:
             py_resolve = "python3 -c 'import os, json, sys; print(json.dumps([os.path.expanduser(p) for p in sys.argv[1:]]))' " + " ".join(shlex.quote(c) for c in candidates if c)
@@ -582,6 +587,7 @@ print(json.dumps({{"found": found, "base": base}}))
         return {"remote_base_dir": self.remote_base_dir, "remote_main_cli_rel": self.remote_main_cli_rel}
 
     def list_remote_dir(self, path: str):
+        """List the remote dir."""
         # Structured listing for remote browser (python3 on remote; falls back to ls).
         if not self.ssh_connected:
             return []
@@ -624,7 +630,9 @@ print(json.dumps(items))
                 fp = p.rstrip("/") + "/" + name if p not in ("~", "") else name
                 items.append({"name": name, "full_path": fp, "is_dir": is_dir, "size": "", "mtime": ""})
             return items
+
     def get_git_branches(self):
+        """Return the git branches."""
         if not self.ssh_connected:
             return []
         try:
@@ -656,9 +664,10 @@ print(json.dumps(items))
             return []
 
     def git_force_checkout(self, branch):
+        """Git force checkout."""
         if not self.ssh_connected:
             return
-            
+
         venv_path = self.remote_venv_path or self._detect_remote_venv(log_result=False)
         if venv_path:
             # Re-use existing virtual environment
@@ -669,7 +678,7 @@ print(json.dumps(items))
             venv_rel = ".venv"
             venv_path = f"{venv_rel}/bin/activate"
             setup_venv = f"if [ ! -d {shlex.quote(venv_rel)} ]; then python3 -m venv {shlex.quote(venv_rel)}; fi"
-            
+
         cmds = [
             f"cd {shlex.quote(self.remote_base_dir)}",
             "git fetch --all --prune",
@@ -701,6 +710,7 @@ print(json.dumps(items))
     # =========================================================================
 
     def run_local_parallel(self, file_paths, max_workers):
+        """Run the local parallel."""
         self.active_threads = [t for t in self.active_threads if t.is_alive()]
         semaphore = threading.Semaphore(max_workers)
         for fpath in file_paths:
@@ -769,7 +779,6 @@ print(json.dumps(items))
     # REMOTE EXECUTION (legacy + tmux protection)
     # =========================================================================
 
-
     def run_remote_parallel(self, file_paths, max_workers):
         """Run remote YAMLs in parallel, preserving legacy mode and tmux packs."""
         if not self.ssh_connected:
@@ -804,7 +813,6 @@ print(json.dumps(items))
             )
             self.active_threads.append(t)
             t.start()
-
 
     def _worker_remote(self, remote_path, tree_id, semaphore, use_tmux=False, pack_uuid=None, session_name=None, window_index=1):
         with semaphore:
@@ -867,7 +875,6 @@ print(json.dumps(items))
                 if isinstance(meta, str):
                     del self.running_procs_remote[tree_id]
 
-
     def _new_pack_identity(self, file_paths):
         """Create one tmux pack identity for a batch of YAML files."""
         stamp = int(time.time())
@@ -877,7 +884,6 @@ print(json.dumps(items))
         session_name = f"sharc_pack_{digest}"
         return pack_uuid, session_name
 
-
     def _tmux_session_exists(self, session_name: str) -> bool:
         if not self.ssh_connected or not session_name:
             return False
@@ -886,8 +892,6 @@ print(json.dumps(items))
             return out.strip().endswith("0")
         except Exception:
             return False
-
-
 
     def _tmux_window_exists(self, session_name: str, window_name: str) -> bool:
         if not self.ssh_connected or not session_name or not window_name:
@@ -956,7 +960,6 @@ print(json.dumps(items))
             raise RuntimeError(f"tmux session did not start. Log tail:\n{tail}")
         self.log_callback(f"[TMUX] Session/window running: {session}:{window_name} | Log: {log_file}")
         return {"run_uuid": run_uuid, "pack_uuid": pack_uuid, "session": session, "window": window_name, "window_name": window_name, "log_file": log_file, "mode": "tmux"}
-
 
     def _tail_remote_log_and_parse(self, tree_id: str, log_file: str, known_total: int = 0):
         self._poll_remote_log_and_parse(tree_id=tree_id, log_file=log_file, known_total=known_total)
@@ -1050,8 +1053,8 @@ print(json.dumps(items))
 
     # ---- resume API (used by RunnerTab) -------------------------------------
 
-
     def list_remote_runs(self):
+        """List the remote runs."""
         if not self.ssh_connected:
             return []
         self._ensure_remote_runs_dir()
@@ -1092,8 +1095,8 @@ print(json.dumps(items))
             self.log_callback(f"[REMOTE] list_remote_runs error: {e}")
             return []
 
-
     def reconcile_persisted_runs(self, remove_orphans: bool = False):
+        """Reconcile persisted runs."""
         if not self.ssh_connected:
             return 0
         self._ensure_remote_runs_dir()
@@ -1122,6 +1125,7 @@ print(json.dumps(items))
         return orphan_count
 
     def clear_sharc_tmux_sessions(self, remove_persisted_orphans: bool = True):
+        """Clear the sharc tmux sessions."""
         if not self.ssh_connected:
             self.log_callback("[TMUX] Not connected.")
             return {"cleared": 0, "removed_orphans": 0}
@@ -1141,6 +1145,7 @@ print(json.dumps(items))
         return {"cleared": cleared, "removed_orphans": removed}
 
     def clear_all_tmux_sessions(self, remove_metadata: bool = False):
+        """Clear the all tmux sessions."""
         return self.clear_sharc_tmux_sessions(remove_persisted_orphans=remove_metadata)
 
     def resume_remote_run(self, run_uuid: str, tree_id: str = None):
@@ -1258,8 +1263,8 @@ print(json.dumps(items))
     # STOP SIMULATIONS (keeps original + tmux support)
     # =========================================================================
 
-
     def stop_simulations(self, iid_list):
+        """Stop the simulations."""
         for iid in iid_list:
             if iid in self.running_procs_local:
                 try:
@@ -1300,4 +1305,3 @@ print(json.dumps(items))
                         self._emit_status({"iid": iid, "status": "Cancelled", "pct": "--"})
                     except Exception as e:
                         self.log_callback(f"[STOP] Failed to kill remote: {e}")
-

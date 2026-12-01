@@ -26,6 +26,7 @@ def _scene(win):
 
 
 def test_links_carry_a_consistent_link_budget(win):
+    """Check that links carry a consistent link budget."""
     links = _scene(win)["links"]
     assert links and len(links) <= preview_extras.MAX_LINKS
     for k in links:
@@ -37,6 +38,7 @@ def test_links_carry_a_consistent_link_budget(win):
 
 
 def test_serving_station_is_the_strongest_one(win):
+    """Check that serving station is the strongest one."""
     _scene(win)
     from core import engine_scene as eng, gain_lobe, heatmap
     es = eng.build_engine_scene(win.tab_preview._current_yaml())     # the cache keeps old entries in place on a hit
@@ -48,6 +50,7 @@ def test_serving_station_is_the_strongest_one(win):
 
 
 def test_plots_describe_the_imt_psd_and_the_inr_cdf(win):
+    """Check that plots describe the imt psd and the inr cdf."""
     plots = _scene(win)["plots"]
     assert plots["imt"]["bandwidth_mhz"] > 0 and plots["imt"]["freq_mhz"] > 0
     cdf = plots["cdf"]
@@ -56,6 +59,7 @@ def test_plots_describe_the_imt_psd_and_the_inr_cdf(win):
 
 
 def test_snapshots_redraw_the_ues_each_time(win):
+    """Check that snapshots redraw the ues each time."""
     snaps = _scene(win)["snapshots"]
     assert len(snaps) == preview_extras.N_SNAPSHOTS
     assert all(len(s["x"]) == len(s["y"]) == 57 for s in snaps)

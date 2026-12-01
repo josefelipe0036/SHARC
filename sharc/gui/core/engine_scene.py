@@ -29,6 +29,7 @@ class EngineSceneError(Exception):
 
 @dataclass
 class EngineScene:
+    """Engine scene."""
     params: Any
     topology: Any
     bs: Any

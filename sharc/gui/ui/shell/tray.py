@@ -47,6 +47,7 @@ class CornerNotice(QFrame):
         QTimer.singleShot(ms, self.close)
 
     def mousePressEvent(self, ev):  # noqa: N802
+        """Mouse press event."""
         self.close()
 
 
@@ -120,11 +121,13 @@ class TrayController:
     # ------------------------------------------------------------- settings
     @staticmethod
     def keep_running_enabled() -> bool:
+        """Keep running enabled."""
         v = QSettings("SHARC", "GUI").value(SETTING_KEY, True)
         return str(v).lower() in ("true", "1", "yes")
 
     @staticmethod
     def set_keep_running(on: bool) -> None:
+        """Set the keep running."""
         QSettings("SHARC", "GUI").setValue(SETTING_KEY, bool(on))
 
     @staticmethod
@@ -135,6 +138,7 @@ class TrayController:
 
     @staticmethod
     def set_close_action(value: str) -> None:
+        """Set the close action."""
         QSettings("SHARC", "GUI").setValue(CLOSE_KEY, value if value in ("ask", "minimize", "quit") else "ask")
 
     def close_choice(self) -> str:
@@ -165,6 +169,7 @@ class TrayController:
 
     # ----------------------------------------------------------- state
     def active_jobs(self) -> int:
+        """Active jobs."""
         return sum(1 for j in self.scheduler.jobs if j.status in (js.RUNNING, js.QUEUED, js.SCHEDULED))
 
     def should_hide(self) -> bool:
@@ -248,6 +253,7 @@ class TrayController:
 
     # -------------------------------------------------------------- actions
     def notify(self, title: str, text: str, icon=QSystemTrayIcon.Information, ms: int = 7000) -> None:
+        """Notify."""
         self.last_message = f"{title}: {text}"
         if not os.environ.get("SHARC_GUI_NO_RESTORE"):          # tests run without on-screen popups
             self._popup = CornerNotice(title, text, ms + 1000)
@@ -271,6 +277,7 @@ class TrayController:
                         "Click the tray icon to reopen SHARC, or right-click it to quit.")
 
     def show_window(self) -> None:
+        """Show the window."""
         self.window.showNormal()
         self.window.raise_()
         self.window.activateWindow()

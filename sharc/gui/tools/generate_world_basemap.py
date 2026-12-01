@@ -94,6 +94,7 @@ def _latitude_color(lat: float) -> str:
 
 
 def main() -> None:
+    """Main."""
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
 
     gdf = gpd.read_file(SHAPEFILE)

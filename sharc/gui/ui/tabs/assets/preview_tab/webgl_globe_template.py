@@ -65,7 +65,7 @@ HTML_TEMPLATE = """
         function addRow(label, value) {
             infoContent.innerHTML += `<div class="row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
         }
-        
+
         addRow("Topology", scenarioData.topo_type);
         if (scenarioData.sys_type) addRow("System", scenarioData.sys_type);
         if (scenarioData.system_info && scenarioData.system_info.frequency) addRow("Frequency", scenarioData.system_info.frequency + " MHz");
@@ -114,9 +114,9 @@ HTML_TEMPLATE = """
                     bordersData = countries.features;
                     updateBorders();
                 });
-            
+
             const selectedCountries = (scenarioData.countries || []).map(c => c.toLowerCase().trim());
-            
+
             function updateBorders() {
                 if (!uiState.showBorders) {
                     globe.polygonsData([]);
@@ -198,7 +198,7 @@ HTML_TEMPLATE = """
                 .arcDashGap(1)
                 .arcDashInitialGap(() => Math.random())
                 .arcDashAnimateTime(2000);
-            
+
             // Custom rings for footprint
             function updateFootprint() {
                 if (uiState.showFootprint && scenarioData.satellite && scenarioData.satellite.alt > 0 && scenarioData.earth_station && scenarioData.earth_station.lat !== null) {
@@ -224,7 +224,7 @@ HTML_TEMPLATE = """
             createToggle('Auto-Rotate', 'autoRotate', () => {
                 globe.controls().autoRotate = uiState.autoRotate;
             });
-            
+
             globe.controls().autoRotateSpeed = 1.0;
 
         } else {
@@ -239,7 +239,7 @@ HTML_TEMPLATE = """
             chartDiv.appendChild(renderer.domElement);
 
             const controls = new THREE.OrbitControls(camera, renderer.domElement);
-            
+
             // Grid Helper
             const gridHelper = new THREE.GridHelper(10000, 100, 0x30363d, 0x21262d);
             scene.add(gridHelper);
@@ -260,13 +260,13 @@ HTML_TEMPLATE = """
             // Add BS
             const bsMat = new THREE.MeshPhongMaterial({ color: 0x4fc3f7 });
             const bsGeom = new THREE.CylinderGeometry(2, 2, scenarioData.local_geometry.bs_height || 30, 8);
-            
+
             (scenarioData.base_stations || []).forEach(bs => {
                 const h = scenarioData.local_geometry.bs_height || 30;
                 const mesh = new THREE.Mesh(bsGeom, bsMat);
                 mesh.position.set(bs.x, h/2, -bs.y); // Threejs z is -y in our coords
                 bsGroup.add(mesh);
-                
+
                 // Add simple sphere top
                 const topGeom = new THREE.SphereGeometry(6, 8, 8);
                 const top = new THREE.Mesh(topGeom, bsMat);

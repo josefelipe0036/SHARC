@@ -43,6 +43,7 @@ _pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="osm-buildings")
 
 
 def set_cache_dir(path) -> None:
+    """Set the cache dir."""
     global _cache
     _cache = Path(path)
     _cache.mkdir(parents=True, exist_ok=True)

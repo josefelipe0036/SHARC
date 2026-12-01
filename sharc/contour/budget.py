@@ -55,6 +55,7 @@ class ReferenceBs:
 
 @dataclass
 class Budget:
+    """Budget."""
     site: RasSite
     bs: ReferenceBs = field(default_factory=ReferenceBs)
     criterion: Criterion = field(default_factory=Criterion)

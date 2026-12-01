@@ -21,6 +21,7 @@ def _get(url: str, **kw):
 
 
 def check_google_key(key: str) -> Tuple[bool, str]:
+    """Check the google key."""
     key = (key or "").strip()
     if not key:
         return False, "Enter a Google Map Tiles API key first."
@@ -46,6 +47,7 @@ def check_google_key(key: str) -> Tuple[bool, str]:
 
 
 def check_ion_token(token: str) -> Tuple[bool, str]:
+    """Check the ion token."""
     token = (token or "").strip()
     if not token:
         return False, "Enter a Cesium ion access token first."

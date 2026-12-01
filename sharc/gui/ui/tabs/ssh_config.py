@@ -3,11 +3,12 @@ import os
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, 
-    QLabel, QLineEdit, QPushButton, QCheckBox, QPlainTextEdit, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox,
+    QLabel, QLineEdit, QPushButton, QCheckBox, QPlainTextEdit,
     QFileDialog, QMessageBox, QFrame, QScrollArea
 )
 from PySide6.QtCore import Qt, QTimer, Slot
+
 
 def _safe_read_json(path: str) -> dict:
     try:
@@ -16,9 +17,11 @@ def _safe_read_json(path: str) -> dict:
     except Exception:
         return {}
 
+
 def _safe_write_json(path: str, data: dict) -> None:
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+
 
 class SSHTunnelTab(QWidget):
     """
@@ -65,7 +68,7 @@ class SSHTunnelTab(QWidget):
         btn_load.clicked.connect(self._on_load_clicked)
         btn_save = QPushButton("Save Config (.json)")
         btn_save.clicked.connect(self._on_save_clicked)
-        
+
         top_layout.addWidget(btn_load)
         top_layout.addWidget(btn_save)
         main_layout.addLayout(top_layout)
@@ -81,7 +84,7 @@ class SSHTunnelTab(QWidget):
         lbl_cfg.setStyleSheet("font-weight: bold;")
         self.lbl_cfg_path = QLabel("")
         self.lbl_cfg_path.setStyleSheet("font-family: Consolas;")
-        
+
         path_layout.addWidget(lbl_cfg)
         path_layout.addWidget(self.lbl_cfg_path)
         path_layout.addStretch()
@@ -93,7 +96,7 @@ class SSHTunnelTab(QWidget):
         self.lbl_ssh.setStyleSheet("font-family: Consolas;")
         self.lbl_tun = QLabel("Tunnel: --")
         self.lbl_tun.setStyleSheet("font-family: Consolas;")
-        
+
         status_layout.addWidget(self.lbl_ssh)
         status_layout.addWidget(self.lbl_tun)
         status_layout.addStretch()
@@ -131,7 +134,7 @@ class SSHTunnelTab(QWidget):
         ssh_grid.addWidget(QLabel("SSH Key"), 2, 0)
         self.e_ssh_key = QLineEdit()
         ssh_grid.addWidget(self.e_ssh_key, 2, 1, 1, 2)
-        
+
         btn_pick_ssh = QPushButton("Browse")
         btn_pick_ssh.clicked.connect(self._pick_ssh_key)
         ssh_grid.addWidget(btn_pick_ssh, 2, 3)
@@ -143,7 +146,7 @@ class SSHTunnelTab(QWidget):
         btn_conn_key.clicked.connect(self._connect_key)
         btn_disc = QPushButton("Disconnect")
         btn_disc.clicked.connect(self._disconnect)
-        
+
         ssh_actions.addWidget(btn_conn_pass)
         ssh_actions.addWidget(btn_conn_key)
         ssh_actions.addWidget(btn_disc)
@@ -186,7 +189,7 @@ class SSHTunnelTab(QWidget):
         tun_grid.addWidget(QLabel("Tunnel SSH Key"), 2, 0)
         self.e_tunnel_key = QLineEdit()
         tun_grid.addWidget(self.e_tunnel_key, 2, 1, 1, 4)
-        
+
         btn_pick_tun = QPushButton("Browse")
         btn_pick_tun.clicked.connect(self._pick_tunnel_key)
         tun_grid.addWidget(btn_pick_tun, 2, 5)
@@ -196,7 +199,7 @@ class SSHTunnelTab(QWidget):
         btn_open_tun.clicked.connect(self._open_tunnel)
         btn_close_tun = QPushButton("Close Tunnel")
         btn_close_tun.clicked.connect(self._close_tunnel)
-        
+
         tun_actions.addWidget(btn_open_tun)
         tun_actions.addWidget(btn_close_tun)
         tun_actions.addStretch()
@@ -215,7 +218,7 @@ class SSHTunnelTab(QWidget):
         btn_clear_log.clicked.connect(self._clear_log_box)
         self.cb_autoscroll = QCheckBox("Auto-scroll")
         self.cb_autoscroll.setChecked(True)
-        
+
         log_controls.addWidget(btn_clear_log)
         log_controls.addWidget(self.cb_autoscroll)
         log_controls.addStretch()
@@ -266,6 +269,7 @@ class SSHTunnelTab(QWidget):
             self._orig_log_callback = None
 
     def closeEvent(self, event):
+        """Close the event."""
         self._restore_logger()
         super().closeEvent(event)
 
@@ -302,7 +306,7 @@ class SSHTunnelTab(QWidget):
         def safe_int(v, default):
             try: return int(v)
             except (ValueError, TypeError): return default
-            
+
         return {
             "ssh": {
                 "host": self.e_ssh_host.text().strip(),
@@ -476,7 +480,7 @@ class SSHTunnelTab(QWidget):
                 self.app.ssh_status.set(ssh_txt)
             except AttributeError:
                 self.app.ssh_status = ssh_txt
-                
+
         if hasattr(self.app, "tunnel_status"):
             try:
                 self.app.tunnel_status.set(tun_txt)

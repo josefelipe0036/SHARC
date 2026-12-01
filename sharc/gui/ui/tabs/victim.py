@@ -15,6 +15,7 @@ from ui.tabs.assets.victim_tab.victim_sections import (
     VictimAntennaSection
 )
 
+
 class VictimTab(QWidget):
     """
     Manages the 'Victim' configuration tab in PySide6.
@@ -23,9 +24,9 @@ class VictimTab(QWidget):
     def __init__(self, app, parent_frame=None):
         super().__init__(parent_frame)
         self.app = app
-        
+
         self.state = VictimStateManager()
-        self.ant_section = None 
+        self.ant_section = None
 
         self._build_ui()
 
@@ -41,7 +42,7 @@ class VictimTab(QWidget):
         self.menu_files.addAction(qta.icon('mdi.content-save'), "Save SSS Preset (.json)", self.save_config)
         self.menu_files.addAction(qta.icon('mdi.folder-open'), "Load SSS Preset (.json)", self.load_config)
         self.btn_files.setMenu(self.menu_files)
-        
+
         toolbar_layout.addWidget(self.btn_files)
         toolbar_layout.addStretch()
         main_layout.addLayout(toolbar_layout)
@@ -70,6 +71,7 @@ class VictimTab(QWidget):
         main_layout.addWidget(self.scroll_area)
 
     def save_config(self):
+        """Save the config."""
         data = {"config_type": "SSS"}
 
         if hasattr(self.state, 'vars') and isinstance(self.state.vars, dict):
@@ -91,6 +93,7 @@ class VictimTab(QWidget):
                 QMessageBox.critical(self, "Error", f"Failed to save preset:\n{e}")
 
     def load_config(self):
+        """Load the config."""
         fpath, _ = QFileDialog.getOpenFileName(
             self, "Load SSS Preset", "", "JSON (*.json)"
         )

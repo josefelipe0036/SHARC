@@ -15,12 +15,15 @@ REF = os.environ.get("SHARC_CONTOUR_REF", "")
 
 
 class GeometryTest(unittest.TestCase):
+    """Geometry test."""
     def test_azimuth_conventions_round_trip(self):
+        """Check that azimuth conventions round trip."""
         az = np.array([0.0, 45.0, 90.0, 180.0, 270.0, 359.0])
         np.testing.assert_allclose(geometry.north_to_enu(geometry.enu_to_north(az)), az)
         self.assertAlmostEqual(float(geometry.enu_to_north(0.0)), 90.0)         # ENU east = 90 degrees from North
 
     def test_point_on_ray_is_at_the_requested_distance_and_direction(self):
+        """Check that point on ray is at the requested distance and direction."""
         lat, lon = geometry.points_on_ray(-3.8735, -38.42216, 0.0, [1000.0, 5000.0])        # due east
         np.testing.assert_allclose(geometry.distance_m(-3.8735, -38.42216, lat, lon), [1000.0, 5000.0], atol=1e-3)
         self.assertTrue((lon > -38.42216).all() and np.allclose(lat, -3.8735, atol=2e-4))
@@ -28,18 +31,22 @@ class GeometryTest(unittest.TestCase):
         self.assertAlmostEqual(north, 90.0, places=1)
 
     def test_works_anywhere_on_earth(self):
+        """Check that works anywhere on earth."""
         for lat0, lon0 in ((50.52, 6.88), (-33.0, 151.2), (0.0, 0.0)):                 # not only Brazil
             lat, lon = geometry.points_on_ray(lat0, lon0, 123.0, 20000.0)
             self.assertAlmostEqual(float(geometry.distance_m(lat0, lon0, lat, lon)[0]), 20000.0, places=2)
 
     def test_ray_azimuths(self):
+        """Check that ray azimuths."""
         az = geometry.ray_azimuths(1.0)
         self.assertEqual((az.size, az[0], az[-1]), (360, 0.0, 359.0))
         self.assertEqual(geometry.ray_azimuths(0.5, 0.0, 90.0).size, 180)
 
 
 class SearchTest(unittest.TestCase):
+    """Search test."""
     def test_finds_the_boundary_of_a_monotonic_margin(self):
+        """Check that finds the boundary of a monotonic margin."""
         d, marker, n = search.search_ray(lambda d: 3000.0 - d, d_start=10000.0, d_min=100.0, step=50.0, tol=1.0)
         self.assertEqual(marker, search.OK)
         self.assertAlmostEqual(d, 3000.0, delta=1.0)
@@ -54,6 +61,7 @@ class SearchTest(unittest.TestCase):
         self.assertAlmostEqual(d, 4000.0, delta=51.0)
 
     def test_markers_at_the_two_ends(self):
+        """Check that markers at the two ends."""
         self.assertEqual(search.search_ray(lambda d: 1.0, 5000.0, 100.0, 50.0, 1.0)[1], search.NOT_MET_AT_END)
         d, marker, _ = search.search_ray(lambda d: -1.0, 5000.0, 100.0, 50.0, 1.0)
         self.assertEqual((d, marker), (100.0, search.MET_EVERYWHERE))
@@ -61,20 +69,25 @@ class SearchTest(unittest.TestCase):
 
 
 class SiteTest(unittest.TestCase):
+    """Site test."""
     def test_threshold_follows_the_noise_floor(self):
+        """Check that threshold follows the noise floor."""
         site = RasSite("x", 0.0, 0.0, bandwidth_mhz=100.0, temperature_k=100.0)
         n_dbw = 10 * math.log10(1.380649e-23 * 100.0 * 100e6)
         self.assertAlmostEqual(site.threshold_dbw(-6.0), n_dbw - 6.0, places=9)
         self.assertGreater(site.with_(temperature_k=200.0).threshold_dbw(), site.threshold_dbw())
 
     def test_the_preset_is_a_value_not_a_global(self):
+        """Check that the preset is a value not a global."""
         self.assertEqual(PRESETS["ROEN"].frequency_mhz, 4895.0)
         self.assertEqual(PRESETS["ROEN"].with_(name="other").name, "other")
         self.assertIn("Eusebio", PRESETS["ROEN"].name)
 
 
 class RegionTest(unittest.TestCase):
+    """Region test."""
     def test_missing_file_is_reported_with_its_role(self):
+        """Check that missing file is reported with its role."""
         with self.assertRaisesRegex(FileNotFoundError, "Region.terrain"):
             Region("no_such_dem.tif").check()
         with self.assertRaises(ValueError):
@@ -87,6 +100,7 @@ class CearaReferenceTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """Set the up class."""
         import yaml
         from sharc.contour.link import P452Link
         cls.camp = os.path.join(REF, "camp")
@@ -104,6 +118,7 @@ class CearaReferenceTest(unittest.TestCase):
         cls.rays = sorted(f for f in os.listdir(os.path.join(cls.camp, "raios")) if f.endswith(".npz"))
 
     def test_ground_elevation_and_ray_points_match(self):
+        """Check that ground elevation and ray points match."""
         ray = np.load(os.path.join(self.camp, "raios", self.rays[1]), allow_pickle=True)
         az = float(ray["az_enu"])
         lat, lon = geometry.points_on_ray(self.link.site.lat_deg, self.link.site.lon_deg, az, ray["d_m"])
@@ -111,6 +126,7 @@ class CearaReferenceTest(unittest.TestCase):
         np.testing.assert_allclose(lon, ray["lon"], atol=1e-9)
 
     def test_p452_loss_matches_the_stored_losses(self):
+        """Check that p452 loss matches the stored losses."""
         worst, count = 0.0, 0
         for name in self.rays[:: max(1, len(self.rays) // 6)]:
             ray = np.load(os.path.join(self.camp, "raios", name), allow_pickle=True)
@@ -130,6 +146,7 @@ class CearaBudgetReferenceTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """Set the up class."""
         import yaml
         from sharc.contour.budget import Budget, ReferenceBs
         from sharc.contour.criterion import Criterion
@@ -151,6 +168,7 @@ class CearaBudgetReferenceTest(unittest.TestCase):
         cls.rays = sorted(f for f in os.listdir(os.path.join(cls.camp, "raios")) if f.endswith(".npz"))
 
     def test_the_threshold_and_power_are_the_ones_of_the_campaign(self):
+        """Check that the threshold and power are the ones of the campaign."""
         ray = np.load(os.path.join(self.camp, "raios", self.rays[1]), allow_pickle=True)
         # I = P - L + G_station + G_bs  and  margin = I - threshold, from the stored arrays of any point
         i0 = np.asarray(ray["i_dbm_0"]) - (np.asarray(ray["margem_db_0"]))
@@ -160,11 +178,11 @@ class CearaBudgetReferenceTest(unittest.TestCase):
         self.assertAlmostEqual(float(implied_power[0]), self.budget.power_dbm - self.budget.total_losses_db, places=6)
 
     def test_directions_gains_and_margin_match_the_stored_rays(self):
+        """Check that directions gains and margin match the stored rays."""
         worst = {"phi_r": 0, "theta_r": 0, "phi_b": 0, "theta_b": 0, "g_ras": 0, "g_bs": 0, "margin": 0}
         for name in self.rays[:: max(1, len(self.rays) // 8)]:
             ray = np.load(os.path.join(self.camp, "raios", name), allow_pickle=True)
             lat, lon, h, ground = ray["lat"], ray["lon"], ray["altura_m"], ray["cota_bs_m"]
-            station_ground = float(ground[0] - 0)                      # replaced below by the profile ground of the site
             phi_r, theta_r, phi_b, theta_b = self.budget.directions(lat, lon, h, ground, self._station_ground())
             for key, mine, ref in (("phi_r", phi_r, "phi_r_graus"), ("theta_r", theta_r, "theta_r_graus"),
                                    ("phi_b", phi_b, "phi_b_graus"), ("theta_b", theta_b, "theta_b_graus")):
@@ -191,6 +209,7 @@ class CearaCalculatorReferenceTest(CearaBudgetReferenceTest):
 
     @classmethod
     def setUpClass(cls):
+        """Set the up class."""
         super().setUpClass()
         import yaml
         from sharc.contour.calculator import ContourCalculator, Sweep
@@ -208,6 +227,7 @@ class CearaCalculatorReferenceTest(CearaBudgetReferenceTest):
                                      Domain(region.terrain, region.zones), Sweep(v["passo_m"], v["d_min_m"], v["d_max_m"]))
 
     def test_evaluate_reproduces_the_stored_margins(self):
+        """Check that evaluate reproduces the stored margins."""
         worst = 0.0
         for name in self.rays[:: max(1, len(self.rays) // 5)]:
             ray = np.load(os.path.join(self.camp, "raios", name), allow_pickle=True)
@@ -219,6 +239,7 @@ class CearaCalculatorReferenceTest(CearaBudgetReferenceTest):
         self.assertLess(worst, 1e-5, f"worst margin difference {worst} dB")
 
     def test_rays_end_where_the_original_tool_ended_them(self):
+        """Check that rays end where the original tool ended them."""
         checked = 0
         for name in self.rays:
             ray = np.load(os.path.join(self.camp, "raios", name), allow_pickle=True)
@@ -232,6 +253,7 @@ class CearaCalculatorReferenceTest(CearaBudgetReferenceTest):
         self.assertGreater(checked, 3)
 
     def test_contour_search_agrees_with_the_stored_margins_within_a_grid_step(self):
+        """Check that contour search agrees with the stored margins within a grid step."""
         ray = np.load(os.path.join(self.camp, "raios", self.rays[1]), allow_pickle=True)
         from_margins = self.calc.contour_from_margins(ray["d_m"], ray["margem_db_90"])
         found = self.calc.contour_distance(float(ray["az_enu"]), 90.0, float(ray["d_fim_m"]))
@@ -245,6 +267,7 @@ class AnotherSiteTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """Set the up class."""
         import tempfile
         from pathlib import Path
 
@@ -279,6 +302,7 @@ class AnotherSiteTest(unittest.TestCase):
                                  constant_height(bs_height), 3500.0, sweep=Sweep(200.0, 400.0, d_max, 5.0))
 
     def test_ray_ends_at_the_terrain_edge_not_at_a_state_border(self):
+        """Check that ray ends at the terrain edge not at a state border."""
         calc = self._calc(d_max=500000.0)
         d_end, reason = calc.ray_end(0.0)                                    # east
         self.assertEqual(reason, "terrain_edge")
@@ -286,6 +310,7 @@ class AnotherSiteTest(unittest.TestCase):
         self.assertLess(d_end, 80000.0)                                      # the raster ends about 1 degree east
 
     def test_margin_falls_with_distance_and_the_contour_follows_the_emission(self):
+        """Check that margin falls with distance and the contour follows the emission."""
         quiet, loud = self._calc(-20.0), self._calc(0.0)
         d = np.array([1000.0, 5000.0, 20000.0])
         m = quiet.evaluate(30.0, d, [30.0] * 3, [0.0])["margin_db_0"]
@@ -298,11 +323,13 @@ class AnotherSiteTest(unittest.TestCase):
         self.assertGreater(far[1], 2.0 * far[0])                             # 20 dB more emission moves the contour out a lot
 
     def test_horizon_angles_are_reported_and_finite(self):
+        """Check that horizon angles are reported and finite."""
         out = self._calc().evaluate(120.0, [2000.0, 8000.0], [30.0, 30.0], [0.0, 90.0])
         for key in ("el_station_horizon_deg", "el_bs_horizon_deg", "horizon_margin_db_0", "horizon_margin_db_90"):
             self.assertTrue(np.isfinite(out[key]).all(), key)
 
     def test_margin_at_is_the_same_number_as_evaluate(self):
+        """Check that margin at is the same number as evaluate."""
         calc = self._calc()
         d = 7300.0
         full = calc.evaluate(75.0, [d], [30.0], [0.0, 90.0, 135.0])
@@ -310,6 +337,7 @@ class AnotherSiteTest(unittest.TestCase):
             self.assertAlmostEqual(calc.margin_at(75.0, d, off), float(full["margin_db_%g" % off][0]), places=9)
 
     def test_the_search_of_every_off_axis_reuses_the_loss_of_the_same_point(self):
+        """Check that the search of every off axis reuses the loss of the same point."""
         calc = self._calc()
         calls = []
         original = calc.link.loss_from_profile
@@ -320,6 +348,7 @@ class AnotherSiteTest(unittest.TestCase):
         self.assertLessEqual(len(calls), max(f["evaluations"] for f in found) * 2)
 
     def test_a_profile_over_empty_pixels_cuts_the_ray_instead_of_failing_the_campaign(self):
+        """Check that a profile over empty pixels cuts the ray instead of failing the campaign."""
         from sharc.contour.calculator import NoTerrainData
         calc = self._calc()
         reference = calc.contour_distance(30.0, 0.0, 20000.0)
@@ -345,6 +374,7 @@ class AnotherSiteTest(unittest.TestCase):
         self.assertEqual(calc.contour_distance(30.0, 0.0, 20000.0)["marker"], "no_points")   # nothing usable at all
 
     def test_other_errors_are_not_swallowed(self):
+        """Check that other errors are not swallowed."""
         calc = self._calc()
         calc.link.profiles.profile = lambda *a: (_ for _ in ()).throw(ValueError("something else"))
         with self.assertRaisesRegex(ValueError, "something else"):
@@ -352,6 +382,7 @@ class AnotherSiteTest(unittest.TestCase):
 
 
 class HeightTableTest(unittest.TestCase):
+    """Height table test."""
     def _csv(self, rows):
         import tempfile
         path = os.path.join(tempfile.mkdtemp(), "db.csv")
@@ -360,6 +391,7 @@ class HeightTableTest(unittest.TestCase):
         return path
 
     def test_rows_with_missing_or_invalid_heights_are_ignored_not_fatal(self):
+        """Check that rows with missing or invalid heights are ignored not fatal."""
         from sharc.contour.heights import HeightTable
         rows = [(50.55, 6.9, 30), (50.56, 6.9, ""), (50.57, 6.9, "abc"), (50.58, 6.9, -5), (50.59, 6.9, 50), ("x", 6.9, 20)]
         table = HeightTable(self._csv(rows), 50.5249, 6.8836, window=1.0, n_min=2)
@@ -368,11 +400,13 @@ class HeightTableTest(unittest.TestCase):
         self.assertTrue(np.isfinite(h) and 30.0 <= h <= 50.0)
 
     def test_a_database_without_usable_rows_is_an_error_with_the_file_name(self):
+        """Check that a database without usable rows is an error with the file name."""
         from sharc.contour.heights import HeightTable
         with self.assertRaisesRegex(ValueError, "no usable row"):
             HeightTable(self._csv([(50.5, 6.9, "")]), 50.5249, 6.8836)
 
     def test_missing_column_is_reported(self):
+        """Check that missing column is reported."""
         import tempfile
         from sharc.contour.heights import HeightTable
         path = os.path.join(tempfile.mkdtemp(), "x.csv")
@@ -381,6 +415,7 @@ class HeightTableTest(unittest.TestCase):
             HeightTable(path, 0.0, 0.0)
 
     def test_a_sparse_ring_is_widened_to_n_min(self):
+        """Check that a sparse ring is widened to n min."""
         from sharc.contour.heights import HeightTable
         rows = [(50.5249 + 0.01 * i, 6.8836, 10 + i) for i in range(1, 30)]
         table = HeightTable(self._csv(rows), 50.5249, 6.8836, window=0.01, n_min=5)
@@ -390,7 +425,9 @@ class HeightTableTest(unittest.TestCase):
 
 
 class CriterionTest(unittest.TestCase):
+    """Criterion test."""
     def test_ra769_cases(self):
+        """Check that ra769 cases."""
         from sharc.contour.criterion import Criterion
         k = 1.380649e-23
         vlbi = Criterion("VLBI", p_vlbi_percent=1.0).threshold_dbw(50.0, 190.0)
@@ -402,13 +439,16 @@ class CriterionTest(unittest.TestCase):
             Criterion("other").threshold_dbw(50.0, 190.0)
 
     def test_station_band_must_be_outside_the_imt_carrier(self):
+        """Check that station band must be outside the imt carrier."""
         from sharc.contour.budget import Budget, ReferenceBs
         with self.assertRaisesRegex(ValueError, "spurious domain"):
             Budget(RasSite("x", 0.0, 0.0, frequency_mhz=3500.0, bandwidth_mhz=50.0), ReferenceBs(frequency_mhz=3500.0))
 
 
 class HorizonTest(unittest.TestCase):
+    """Horizon test."""
     def test_flat_path_is_line_of_sight_with_the_usual_small_negative_angles(self):
+        """Check that flat path is line of sight with the usual small negative angles."""
         from sharc.contour import horizon
         d = np.linspace(0.0, 10.0, 101)
         el_station, el_bs = horizon.path_angles_deg(d, np.zeros_like(d), 15.0, 45.0, horizon.effective_earth_radius_km(60.0))
@@ -416,6 +456,7 @@ class HorizonTest(unittest.TestCase):
         self.assertLess(abs(el_bs), 1.0)
 
     def test_a_ridge_raises_the_horizon_angle_seen_from_the_station(self):
+        """Check that a ridge raises the horizon angle seen from the station."""
         from sharc.contour import horizon
         d = np.linspace(0.0, 10.0, 101)
         h = np.zeros_like(d)
@@ -425,6 +466,7 @@ class HorizonTest(unittest.TestCase):
         self.assertGreater(ridge, base + 3.0)
 
     def test_effective_radius(self):
+        """Check that effective radius."""
         from sharc.contour import horizon
         self.assertAlmostEqual(horizon.effective_earth_radius_km(60.0), 6371.0 * 157.0 / 97.0, places=6)
 

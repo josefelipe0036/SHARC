@@ -68,7 +68,7 @@ class PlotEnginesMixin:
         # Update simulation summary and scenario header
         self._update_sim_summary()
         self._update_supported_catalog(topo_type, sys_type)
-        
+
         scenario_label = f"{topo_type}"
         if sys_type:
             scenario_label += f"  |  System: {sys_type}"
@@ -77,9 +77,9 @@ class PlotEnginesMixin:
             link = link.get()
         if link:
             scenario_label += f"  |  {link}"
-            
+
         if hasattr(self, "_lbl_scenario"):
-            self._lbl_scenario.setText(scenario_label) # [PYSIDE6 FIX]
+            self._lbl_scenario.setText(scenario_label)  # [PYSIDE6 FIX]
 
         print(f"[PreviewTab] Drawing {topo_type} using {engine}")
 
@@ -143,16 +143,16 @@ class PlotEnginesMixin:
         # --- Title ---
         sys_var = getattr(self.app, "var_system", "")
         sys_type = _coerce_str(sys_var.get() if hasattr(sys_var, 'get') else sys_var, "")
-        
+
         title = f"{topo_type}"
         if sys_type:
             title += f" — {sys_type}"
         self.ax3d.set_title(title, fontsize=10, color="#e0e0e0", pad=2)
 
         # --- Legend ---
-        leg = self.ax3d.legend(loc='upper right', fontsize=6,
-                               facecolor="#1a1a2e", edgecolor="#3a4a6e",
-                               labelcolor="#d0d0e0", framealpha=0.8)
+        self.ax3d.legend(loc='upper right', fontsize=6,
+                         facecolor="#1a1a2e", edgecolor="#3a4a6e",
+                         labelcolor="#d0d0e0", framealpha=0.8)
 
         self.fig3d.tight_layout(pad=1.0)
         self.canvas3d.draw_idle()
@@ -201,27 +201,27 @@ class PlotEnginesMixin:
                     cx = [x_b, x_b + b_w, x_b + b_w, x_b, x_b]
                     cy = [y_b, y_b, y_b + b_d, y_b + b_d, y_b]
                     lbl = "Building" if not drawn_first else None
-                    self.ax3d.plot(cx, cy, [z0]*5, color="#d4a574", lw=0.8, alpha=0.7, label=lbl)
-                    self.ax3d.plot(cx, cy, [z1]*5, color="#d4a574", lw=0.8, alpha=0.7)
-                    for vx, vy in [(x_b, y_b), (x_b+b_w, y_b), (x_b+b_w, y_b+b_d), (x_b, y_b+b_d)]:
+                    self.ax3d.plot(cx, cy, [z0] * 5, color="#d4a574", lw=0.8, alpha=0.7, label=lbl)
+                    self.ax3d.plot(cx, cy, [z1] * 5, color="#d4a574", lw=0.8, alpha=0.7)
+                    for vx, vy in [(x_b, y_b), (x_b + b_w, y_b), (x_b + b_w, y_b + b_d), (x_b, y_b + b_d)]:
                         self.ax3d.plot([vx, vx], [vy, vy], [z0, z1], color="#d4a574", lw=0.5, alpha=0.5)
                     drawn_first = True
 
-            heights = list(topo.height) if hasattr(topo, "height") and len(topo.height) > 0 else [bs_height]*len(xs)
+            heights = list(topo.height) if hasattr(topo, "height") and len(topo.height) > 0 else [bs_height] * len(xs)
             self.ax3d.scatter(xs, ys, heights, c="blue", marker="s", s=20, depthshade=False, label="Indoor BS", zorder=5)
             n_ue = min(len(xs) * 3, 60)
             if n_ue > 0:
                 ue_xs = [xs[i % len(xs)] + np.random.uniform(-cell_radius, cell_radius) for i in range(n_ue)]
-                ue_ys = [ys[i % len(ys)] + np.random.uniform(-b_d/2, b_d/2) for i in range(n_ue)]
-                ue_zs = [heights[i % len(heights)] - np.random.uniform(0, b_h*0.8) for i in range(n_ue)]
+                ue_ys = [ys[i % len(ys)] + np.random.uniform(-b_d / 2, b_d / 2) for i in range(n_ue)]
+                ue_zs = [heights[i % len(heights)] - np.random.uniform(0, b_h * 0.8) for i in range(n_ue)]
                 self.ax3d.scatter(ue_xs, ue_ys, ue_zs, c="#ff6b6b", marker=".", s=12,
                                   alpha=0.6, label="UE (sample)", zorder=4)
             if xs:
-                span = max(max(xs)-min(xs), max(ys)-min(ys), 50) * 1.3
-                cx_m, cy_m = (max(xs)+min(xs))/2, (max(ys)+min(ys))/2
-                self.ax3d.set_xlim(cx_m - span/2, cx_m + span/2)
-                self.ax3d.set_ylim(cy_m - span/2, cy_m + span/2)
-                self.ax3d.set_zlim(0, max(heights)*1.5 if heights else b_h*num_floors*1.5)
+                span = max(max(xs) - min(xs), max(ys) - min(ys), 50) * 1.3
+                cx_m, cy_m = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+                self.ax3d.set_xlim(cx_m - span / 2, cx_m + span / 2)
+                self.ax3d.set_ylim(cy_m - span / 2, cy_m + span / 2)
+                self.ax3d.set_zlim(0, max(heights) * 1.5 if heights else b_h * num_floors * 1.5)
             return
 
         # ============================================================
@@ -234,24 +234,24 @@ class PlotEnginesMixin:
             first_hex = True
             for x, y in zip(topo.x / sc, topo.y / sc):
                 lbl = "Sector Cells" if first_hex else None
-                angs = np.linspace(0, 2*np.pi, 7)
-                self.ax3d.plot(x + cr_km*np.cos(angs), y + cr_km*np.sin(angs),
+                angs = np.linspace(0, 2 * np.pi, 7)
+                self.ax3d.plot(x + cr_km * np.cos(angs), y + cr_km * np.sin(angs),
                                np.zeros(7), color="#7986cb", lw=1, label=lbl)
                 first_hex = False
-            self.ax3d.scatter(topo.x/sc, topo.y/sc, np.zeros(len(topo.x)),
+            self.ax3d.scatter(topo.x / sc, topo.y / sc, np.zeros(len(topo.x)),
                               c="#e0e0e0", marker="v", s=50, depthshade=False, label="Anchor Points", zorder=5)
-            sx, sy, sz = topo.space_station_x/sc, topo.space_station_y/sc, topo.space_station_z/sc
+            sx, sy, sz = topo.space_station_x / sc, topo.space_station_y / sc, topo.space_station_z / sc
             self.ax3d.scatter([sx], [sy], [sz], c="#ff5252", marker="^", s=100, depthshade=False,
                               label=f"Satellite (el={np.degrees(topo.bs_elevation):.0f}°)", zorder=10)
             self.ax3d.plot([sx, sx], [sy, sy], [0, sz], color="#4fc3f7", lw=1.5,
                            label=f"Height = {sz:.0f} km")
             self.ax3d.plot([0, sx], [0, sy], [0, sz], color="green", linestyle="-.", lw=1.5,
-                           label=f"Slant = {topo.bs_radius/1000.0:.0f} km")
-            n_ue = min(len(topo.x)*5, 80)
+                           label=f"Slant = {topo.bs_radius / 1000.0:.0f} km")
+            n_ue = min(len(topo.x) * 5, 80)
             if n_ue > 0:
-                ue_x = [topo.x[i%len(topo.x)]/sc + np.random.uniform(-cr_km*0.8, cr_km*0.8) for i in range(n_ue)]
-                ue_y = [topo.y[i%len(topo.y)]/sc + np.random.uniform(-cr_km*0.8, cr_km*0.8) for i in range(n_ue)]
-                self.ax3d.scatter(ue_x, ue_y, [0]*n_ue, c="#ff6b6b", marker=".", s=10,
+                ue_x = [topo.x[i % len(topo.x)] / sc + np.random.uniform(-cr_km * 0.8, cr_km * 0.8) for i in range(n_ue)]
+                ue_y = [topo.y[i % len(topo.y)] / sc + np.random.uniform(-cr_km * 0.8, cr_km * 0.8) for i in range(n_ue)]
+                self.ax3d.scatter(ue_x, ue_y, [0] * n_ue, c="#ff6b6b", marker=".", s=10,
                                   alpha=0.6, label="UE (sample)", zorder=3)
             self.ax3d.set_xlabel("x [km]")
             self.ax3d.set_ylabel("y [km]")
@@ -273,7 +273,7 @@ class PlotEnginesMixin:
         color = "#4fc3f7"
         label_bs = f"{topo_type.replace('_', ' ').title()} BS"
 
-        self.ax3d.scatter(xs, ys, [bs_height]*len(xs), c=color, marker=marker, s=40,
+        self.ax3d.scatter(xs, ys, [bs_height] * len(xs), c=color, marker=marker, s=40,
                           depthshade=False, label=label_bs)
 
         for x, y in zip(xs, ys):
@@ -341,7 +341,7 @@ class PlotEnginesMixin:
                 ue_xs.append(bx + r * np.cos(ang))
                 ue_ys.append(by + r * np.sin(ang))
             if ue_xs:
-                self.ax3d.scatter(ue_xs, ue_ys, [ue_height]*len(ue_xs),
+                self.ax3d.scatter(ue_xs, ue_ys, [ue_height] * len(ue_xs),
                                   c="#ff6b6b", marker=".", s=15, alpha=0.7,
                                   depthshade=False, label=f"UE (K={ue_k})", zorder=4)
 
@@ -375,8 +375,8 @@ class PlotEnginesMixin:
 
                 ax.set_xlim3d([xmid - radius, xmid + radius])
                 ax.set_ylim3d([ymid - radius, ymid + radius])
-                ax.set_zlim3d([zmid - radius, zmid + radius])   
-           
+                ax.set_zlim3d([zmid - radius, zmid + radius])
+
             mode = getattr(self.app, "se_loc_type", None)
             mode = str(mode.get() if hasattr(mode, "get") else "FIXED").strip()
 
@@ -394,15 +394,15 @@ class PlotEnginesMixin:
                 vmax = getattr(self.app, "se_loc_ud_max_dist_to_center", None)
                 rmax = _safe_float(vmax.get() if hasattr(vmax, 'get') else vmax)
 
-                ang = np.random.uniform(0, 2*np.pi)
+                ang = np.random.uniform(0, 2 * np.pi)
                 r = np.random.uniform(rmin, rmax)
-                x0, y0 = r*np.cos(ang), r*np.sin(ang)
+                x0, y0 = r * np.cos(ang), r * np.sin(ang)
 
                 self.ax3d.scatter([x0], [y0], [bs_height], c="red", s=40, depthshade=False, label="Single Earth Station")
 
-                th = np.linspace(0, 2*np.pi, 120)
-                self.ax3d.plot(rmin*np.cos(th), rmin*np.sin(th), [bs_height]*len(th), color="red", linestyle="dotted", label="min radius")
-                self.ax3d.plot(rmax*np.cos(th), rmax*np.sin(th), [bs_height]*len(th), color="red", linestyle="dotted", label="max radius")
+                th = np.linspace(0, 2 * np.pi, 120)
+                self.ax3d.plot(rmin * np.cos(th), rmin * np.sin(th), [bs_height] * len(th), color="red", linestyle="dotted", label="min radius")
+                self.ax3d.plot(rmax * np.cos(th), rmax * np.sin(th), [bs_height] * len(th), color="red", linestyle="dotted", label="max radius")
 
             # Pointing Vector
             se_az_type = getattr(self.app, "se_az_type", None)
@@ -416,50 +416,50 @@ class PlotEnginesMixin:
                     az_max = _safe_float(getattr(self.app, "se_az_ud_max").get())
                 else:
                     az0 = _safe_float(getattr(self.app, "se_az_fixed").get())
-                    az_min, az_max = az0-1, az0+1
+                    az_min, az_max = az0 - 1, az0 + 1
 
                 if el_type_val == "UNIFORM_DIST":
                     el_min = _safe_float(getattr(self.app, "se_el_ud_min").get())
                     el_max = _safe_float(getattr(self.app, "se_el_ud_max").get())
                 else:
                     el0 = _safe_float(getattr(self.app, "se_el_fixed").get())
-                    el_min, el_max = el0-1, el0+1
+                    el_min, el_max = el0 - 1, el0 + 1
 
                 az_vals = np.linspace(az_min, az_max, 30)
                 el_vals = np.linspace(el_min, el_max, 30)
                 AZ, EL = np.meshgrid(az_vals, el_vals)
 
-                R = max(np.sqrt(x0**2 + y0**2)/4, 100)
-                X = x0 + R*np.cos(np.radians(EL))*np.cos(np.radians(AZ))
-                Y = y0 + R*np.cos(np.radians(EL))*np.sin(np.radians(AZ))
-                Z = bs_height + R*np.sin(np.radians(EL))
+                R = max(np.sqrt(x0**2 + y0**2) / 4, 100)
+                X = x0 + R * np.cos(np.radians(EL)) * np.cos(np.radians(AZ))
+                Y = y0 + R * np.cos(np.radians(EL)) * np.sin(np.radians(AZ))
+                Z = bs_height + R * np.sin(np.radians(EL))
 
                 self.ax3d.plot_surface(X, Y, Z, color="blue", alpha=0.35, linewidth=0, antialiased=True)
-                
-                az_c = 0.5*(az_min + az_max)
-                el_c = 0.5*(el_min + el_max)
-                vx = R*np.cos(np.radians(el_c))*np.cos(np.radians(az_c))
-                vy = R*np.cos(np.radians(el_c))*np.sin(np.radians(az_c))
-                vz = R*np.sin(np.radians(el_c))
+
+                az_c = 0.5 * (az_min + az_max)
+                el_c = 0.5 * (el_min + el_max)
+                vx = R * np.cos(np.radians(el_c)) * np.cos(np.radians(az_c))
+                vy = R * np.cos(np.radians(el_c)) * np.sin(np.radians(az_c))
+                vz = R * np.sin(np.radians(el_c))
 
                 self.ax3d.quiver(x0, y0, bs_height, vx, vy, vz, color="red", arrow_length_ratio=0.2, linewidth=2, label="Pointing center")
             else:
-                length = np.sqrt(x0**2 + y0**2)/3
+                length = np.sqrt(x0**2 + y0**2) / 3
                 target = np.array([0, 0, 0])
                 origin = np.array([x0, y0, bs_height])
                 v = target - origin
-                v = v/np.linalg.norm(v)
-                vx, vy, vz = v*length
-                
+                v = v / np.linalg.norm(v)
+                vx, vy, vz = v * length
+
                 el_var = getattr(self.app, "se_el_fixed", None)
                 el = _safe_float(el_var.get() if hasattr(el_var, 'get') else 0.0)
                 az_var = getattr(self.app, "se_az_fixed", None)
                 az = _safe_float(az_var.get() if hasattr(az_var, 'get') else 0.0)
-                
+
                 vx2 = length * np.cos(np.radians(el)) * np.cos(np.radians(az))
                 vy2 = length * np.cos(np.radians(el)) * np.sin(np.radians(az))
                 vz2 = length * np.sin(np.radians(el))
-                
+
                 if az_type_val == "FIXED" and el_type_val == "FIXED":
                     vx, vy, vz = vx2, vy2, vz2
                 if az_type_val == "FIXED" and el_type_val == "POINTING_AT_IMT_CENTER":
@@ -638,7 +638,7 @@ class PlotEnginesMixin:
     def _draw_hexagon_shape_mpl(self, x, y, r, rotation_deg=0, label=None, **kwargs):
         pts = self._hexagon_points(x, y, r, rotation_deg=rotation_deg)
         pts = np.vstack([pts, pts[0]])
-        line = self.ax3d.plot(pts[:, 0], pts[:, 1], [0]*len(pts), **kwargs)
+        line = self.ax3d.plot(pts[:, 0], pts[:, 1], [0] * len(pts), **kwargs)
         if label:
             line[0].set_label(label)
 
@@ -646,33 +646,33 @@ class PlotEnginesMixin:
         th0 = np.radians(az_deg - half_bw)
         th1 = np.radians(az_deg + half_bw)
         ths = np.linspace(th0, th1, 12)
-        pts = [(x, y)] + [(x + r*math.cos(t), y + r*math.sin(t)) for t in ths] + [(x, y)]
+        pts = [(x, y)] + [(x + r * math.cos(t), y + r * math.sin(t)) for t in ths] + [(x, y)]
         xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
-        ax.plot(xs, ys, [z_plane]*len(xs), color=color, lw=1, label=label)
+        ax.plot(xs, ys, [z_plane] * len(xs), color=color, lw=1, label=label)
 
     def _set_equal_3d_mpl(self, ax, xs, ys, z_top):
         xs = np.array(xs)
         ys = np.array(ys)
-        span = max(xs.max()-xs.min(), ys.max()-ys.min(), 100)
-        cx = (xs.max()+xs.min())/2
-        cy = (ys.max()+ys.min())/2
-        ax.set_xlim(cx - span/2, cx + span/2)
-        ax.set_ylim(cy - span/2, cy + span/2)
-        ax.set_zlim(0, max(z_top, span/4))
+        span = max(xs.max() - xs.min(), ys.max() - ys.min(), 100)
+        cx = (xs.max() + xs.min()) / 2
+        cy = (ys.max() + ys.min()) / 2
+        ax.set_xlim(cx - span / 2, cx + span / 2)
+        ax.set_ylim(cy - span / 2, cy + span / 2)
+        ax.set_zlim(0, max(z_top, span / 4))
 
     def _get_border_coords(self) -> List[Tuple[np.ndarray, np.ndarray, bool]]:
         coords = []
         tc_var = getattr(self.app, "topo_countries", None)
         tc_val = str(tc_var.get() if hasattr(tc_var, 'get') else tc_var)
         selected_names = [c.strip().lower() for c in tc_val.split(",") if c.strip()]
-        
+
         paths_to_try = []
         path_shp_var = getattr(self.app, "path_shp", None)
         path_shp_val = str(path_shp_var.get() if hasattr(path_shp_var, 'get') else path_shp_var)
-        
+
         if path_shp_val:
             paths_to_try.append(path_shp_val.strip())
-            
+
         try:
             base_dir = self._sharc_data_dir()
             paths_to_try.extend([
@@ -739,7 +739,7 @@ class PlotEnginesMixin:
                     if coords: return coords
             except Exception:
                 pass
-                
+
         return coords
 
     def _draw_borders_mpl(self):
@@ -759,7 +759,7 @@ class PlotEnginesMixin:
             self.ax3d.plot(fp[:, 0], fp[:, 1], fp[:, 2], color="magenta", lw=1.5, label="Footprint")
 
     def _hexagon_points(self, x, y, r, rotation_deg=0):
-        angles = np.linspace(np.radians(rotation_deg), np.radians(rotation_deg+360), 7)[:-1]
+        angles = np.linspace(np.radians(rotation_deg), np.radians(rotation_deg + 360), 7)[:-1]
         return np.column_stack([x + r * np.cos(angles), y + r * np.sin(angles)])
 
     def _save_image(self):

@@ -20,6 +20,7 @@ def _project(**kw):
 
 
 def test_round_trip_keeps_everything(tmp_path):
+    """Check that round trip keeps everything."""
     p = _project(contour_config={"site": {"lat": -3.87}}, contour_results_csv="az,d\n0,100\n")
     path = pf.save(str(tmp_path / "a"), p)                       # the extension is added
     assert path.endswith(".sharc") and os.path.isfile(path)
@@ -31,6 +32,7 @@ def test_round_trip_keeps_everything(tmp_path):
 
 
 def test_optional_parts_are_optional(tmp_path):
+    """Check that optional parts are optional."""
     q = pf.load(pf.save(str(tmp_path / "b.sharc"), _project(notes="")))
     assert q.contour_config is None and q.contour_results_csv == "" and q.notes == ""
     with zipfile.ZipFile(tmp_path / "b.sharc") as z:
@@ -38,12 +40,14 @@ def test_optional_parts_are_optional(tmp_path):
 
 
 def test_it_is_a_zip_and_the_yaml_is_plain_for_the_cli(tmp_path):
+    """Check that it is a zip and the yaml is plain for the cli."""
     path = pf.save(str(tmp_path / "c.sharc"), _project())
     out = pf.extract_scenario(path, str(tmp_path / "sub" / "scenario.yaml"))
     assert open(out, encoding="utf-8").read() == "general:\n  num_snapshots: 10\n"
 
 
 def test_non_projects_are_refused_with_a_clear_message(tmp_path):
+    """Check that non projects are refused with a clear message."""
     missing = str(tmp_path / "nope.sharc")
     with pytest.raises(pf.ProjectError, match="not found"):
         pf.load(missing)
@@ -59,6 +63,7 @@ def test_non_projects_are_refused_with_a_clear_message(tmp_path):
 
 
 def test_newer_format_is_refused_not_half_read(tmp_path):
+    """Check that newer format is refused not half read."""
     path = pf.save(str(tmp_path / "d.sharc"), _project())
     with zipfile.ZipFile(path) as z:
         members = {n: z.read(n) for n in z.namelist()}
@@ -75,6 +80,7 @@ def test_newer_format_is_refused_not_half_read(tmp_path):
 
 
 def test_edited_scenario_fails_the_checksum(tmp_path):
+    """Check that edited scenario fails the checksum."""
     path = pf.save(str(tmp_path / "e.sharc"), _project())
     with zipfile.ZipFile(path) as z:
         members = {n: z.read(n) for n in z.namelist()}
@@ -87,6 +93,7 @@ def test_edited_scenario_fails_the_checksum(tmp_path):
 
 
 def test_incomplete_and_unknown_members(tmp_path):
+    """Check that incomplete and unknown members."""
     path = tmp_path / "f.sharc"
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("manifest.json", json.dumps({"format": pf.FORMAT, "format_version": 1}))
@@ -102,6 +109,7 @@ def test_incomplete_and_unknown_members(tmp_path):
 
 
 def test_a_huge_member_is_refused(tmp_path, monkeypatch):
+    """Check that a huge member is refused."""
     monkeypatch.setattr(pf, "MAX_MEMBER_BYTES", 100)
     path = pf.save(str(tmp_path / "h.sharc"), _project(scenario_yaml="x: " + "1" * 500))
     with pytest.raises(pf.ProjectError, match="too large"):
@@ -109,6 +117,7 @@ def test_a_huge_member_is_refused(tmp_path, monkeypatch):
 
 
 def test_save_is_atomic_when_the_write_fails(tmp_path, monkeypatch):
+    """Check that save is atomic when the write fails."""
     path = pf.save(str(tmp_path / "i.sharc"), _project(name="first"))
 
     def boom(src, dst):
@@ -122,5 +131,6 @@ def test_save_is_atomic_when_the_write_fails(tmp_path, monkeypatch):
 
 
 def test_unicode_survives(tmp_path):
+    """Check that unicode survives."""
     q = pf.load(pf.save(str(tmp_path / "j.sharc"), _project(name="Eusébio – CE", notes="órgão")))
     assert q.name == "Eusébio – CE" and q.notes == "órgão"

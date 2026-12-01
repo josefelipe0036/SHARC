@@ -33,11 +33,13 @@ def _scene():
 
 
 def test_scale_bar_length_is_round():
+    """Check that scale bar length is round."""
     assert figure_export._nice_length_km(12.0) == 2
     assert figure_export._nice_length_km(40.0) == 10 or figure_export._nice_length_km(40.0) == 5
 
 
 def test_export_writes_raster_and_vector_for_every_map_and_the_plots(tmp_path):
+    """Check that export writes raster and vector for every map and the plots."""
     paths = figure_export.export_figures(_scene(), str(tmp_path), dpi=100)
     names = {os.path.basename(p) for p in paths}
     for stem in ("heatmap_psd", "heatmap_power", "heatmap_inr", "plots"):
@@ -47,6 +49,7 @@ def test_export_writes_raster_and_vector_for_every_map_and_the_plots(tmp_path):
 
 
 def test_file_menu_exports_the_real_preview_scene(win, tmp_path, monkeypatch):
+    """Check that file menu exports the real preview scene."""
     import json
     from types import SimpleNamespace
     st = win.tab_imt.state
@@ -63,4 +66,5 @@ def test_file_menu_exports_the_real_preview_scene(win, tmp_path, monkeypatch):
 
 
 def test_scene_without_heat_or_plots_exports_nothing(tmp_path):
+    """Check that scene without heat or plots exports nothing."""
     assert figure_export.export_figures({}, str(tmp_path)) == []

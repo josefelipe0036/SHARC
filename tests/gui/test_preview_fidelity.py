@@ -21,6 +21,7 @@ def _scene(win, topo):
 
 
 def test_macrocell_scene_matches_gui_parameters(win):
+    """Check that macrocell scene matches gui parameters."""
     st = win.tab_imt.state
     for key, val in {"topo_type": "MACROCELL", "macro_intersite": "2400", "macro_clusters": "1",
                      "bs_height": "25", "ue_height": "1.8", "ue_k": "4", "bs_downtilt": "10"}.items():
@@ -38,6 +39,7 @@ def test_macrocell_scene_matches_gui_parameters(win):
 
 
 def test_invalid_parameter_becomes_readable_error(win):
+    """Check that invalid parameter becomes readable error."""
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     win.tab_imt.state.get("macro_intersite").set("abc")
     scene = _scene(win, "MACROCELL")
@@ -46,6 +48,7 @@ def test_invalid_parameter_becomes_readable_error(win):
 
 
 def test_composite_scene_shows_imt_and_victim_system(win):
+    """Check that composite scene shows imt and victim system."""
     win.var_system.set("SINGLE_EARTH_STATION")
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     scene = _scene(win, "SCENARIO")
@@ -57,6 +60,7 @@ def test_composite_scene_shows_imt_and_victim_system(win):
 
 
 def test_composite_with_satellite_victim(win):
+    """Check that composite with satellite victim."""
     win.var_system.set("SINGLE_SPACE_STATION")
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     scene = _scene(win, "SCENARIO")
@@ -67,6 +71,7 @@ def test_composite_with_satellite_victim(win):
 
 
 def test_hotspot_scene_builds_with_numpy2(win):
+    """Check that hotspot scene builds with numpy2."""
     st = win.tab_imt.state
     st.get("topo_type").set("HOTSPOT")
     for key, val in {"hotspot_intersite": "1740", "hotspot_clusters": "1", "hotspot_num_per_cell": "1",
@@ -84,6 +89,7 @@ def test_hotspot_scene_builds_with_numpy2(win):
 
 
 def test_eta_never_negative_and_orders_by_time():
+    """Check that eta never negative and orders by time."""
     from main import _eta_seconds
     assert _eta_seconds("10:00:00") > _eta_seconds("9:59:59")
     assert _eta_seconds("1 day, 0:00:01") > _eta_seconds("23:59:59")

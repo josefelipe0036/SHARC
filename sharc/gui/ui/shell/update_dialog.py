@@ -18,11 +18,13 @@ KEY_SKIPPED = "updates/skipped_commit"
 
 
 def check_on_start_enabled() -> bool:
+    """Check the on start enabled."""
     value = QSettings("SHARC", "GUI").value(KEY_CHECK_ON_START, True)
     return str(value).lower() in ("true", "1", "yes")
 
 
 def set_check_on_start(enabled: bool) -> None:
+    """Set the check on start."""
     QSettings("SHARC", "GUI").setValue(KEY_CHECK_ON_START, enabled)
 
 
@@ -60,6 +62,7 @@ class _CheckWorker(QObject):
 
 
 class UpdateDialog(QDialog):
+    """Update dialog."""
     _progress = Signal(int, int)
     _downloaded = Signal(str)
     _download_failed = Signal(str)

@@ -25,12 +25,14 @@ def _api(monkeypatch, tag_sha, assets=None):
 
 
 def test_load_build_info_reads_bom_json(tmp_path):
+    """Check that load build info reads bom json."""
     f = tmp_path / "build_info.json"
     f.write_text(json.dumps({"repo": "o/r", "branch": "b", "tag": "t", "commit": "c"}), encoding="utf-8-sig")
     assert updater.load_build_info(str(f)).branch == "b"
 
 
 def test_load_build_info_missing_or_broken(tmp_path):
+    """Check that load build info missing or broken."""
     assert updater.load_build_info(str(tmp_path / "none.json")) is None
     bad = tmp_path / "bad.json"
     bad.write_text("{}")
@@ -38,11 +40,13 @@ def test_load_build_info_missing_or_broken(tmp_path):
 
 
 def test_no_update_when_tag_matches(monkeypatch):
+    """Check that no update when tag matches."""
     _api(monkeypatch, "a" * 40)
     assert updater.check_for_update(CUR) is None
 
 
 def test_update_found_lists_changes_oldest_first(monkeypatch):
+    """Check that update found lists changes oldest first."""
     _api(monkeypatch, "b" * 40)
     info = updater.check_for_update(CUR)
     assert info.latest_commit == "b" * 40
@@ -51,6 +55,7 @@ def test_update_found_lists_changes_oldest_first(monkeypatch):
 
 
 def test_release_without_installer_is_an_error(monkeypatch):
+    """Check that release without installer is an error."""
     _api(monkeypatch, "b" * 40, assets=[])
     with pytest.raises(updater.UpdateError):
         updater.check_for_update(CUR)
@@ -78,6 +83,7 @@ def _info(sha):
 
 
 def test_download_verifies_checksum(monkeypatch, tmp_path):
+    """Check that download verifies checksum."""
     monkeypatch.setattr(updater.tempfile, "gettempdir", lambda: str(tmp_path))
     monkeypatch.setattr(updater.urllib.request, "urlopen", lambda *a, **k: _Resp())
     path = updater.download_installer(_info(hashlib.sha256(b"abc").hexdigest()))
@@ -85,6 +91,7 @@ def test_download_verifies_checksum(monkeypatch, tmp_path):
 
 
 def test_download_rejects_corrupted_file(monkeypatch, tmp_path):
+    """Check that download rejects corrupted file."""
     monkeypatch.setattr(updater.tempfile, "gettempdir", lambda: str(tmp_path))
     monkeypatch.setattr(updater.urllib.request, "urlopen", lambda *a, **k: _Resp())
     with pytest.raises(updater.UpdateError):

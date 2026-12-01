@@ -9,17 +9,19 @@ try:
 except ImportError:
     paramiko = None
 
+
 class RemoteDataClient:
     """
-    Handles SSH/SFTP connections, downloading remote simulation result files, 
+    Handles SSH/SFTP connections, downloading remote simulation result files,
     and memory caching (LRU approximation) of large CSV datasets via Pandas.
     """
-    
+
     def __init__(self, cache_limit=50):
         self._data_cache = {}
         self._cache_limit = cache_limit
 
     def get_ssh_client(self, host, port, user, pwd=None):
+        """Return the ssh client."""
         if not paramiko:
             return None
         from core.ssh_host_keys import apply_host_key_policy
@@ -48,7 +50,7 @@ class RemoteDataClient:
         except Exception as e:
             print(f"SFTP List Error: {e}")
             return []
-            
+
     def scan_columns(self, client, remote_path):
         """Downloads the header of the first CSV file to extract columns"""
         if not client: return []
@@ -69,6 +71,7 @@ class RemoteDataClient:
             return [], None
 
     def sync_remote_file(self, client, remote_path, fname, local_base, force_refresh=False):
+        """Synchronize the remote file."""
         safe_name = remote_path.strip("/").replace("/", "__").replace(":", "_")
         local_dir = os.path.join(local_base, "_remote_cache", safe_name)
         os.makedirs(local_dir, exist_ok=True)
@@ -88,6 +91,7 @@ class RemoteDataClient:
         return local_dir
 
     def get_data(self, client, remote_folder_tag, field, local_base, force_refresh=False):
+        """Return the data."""
         # 1. LRU Cache cleanup
         if len(self._data_cache) > self._cache_limit:
             keys_to_remove = list(self._data_cache.keys())[:int(self._cache_limit * 0.2)]
@@ -99,7 +103,7 @@ class RemoteDataClient:
         if remote_folder_tag.startswith("ssh://"):
             remote_path = remote_folder_tag[6:]
             local_folder = self.sync_remote_file(client, remote_path, f"{field}.csv", local_base, force_refresh)
-        
+
         fpath = os.path.join(local_folder, f"{field}.csv")
         if not os.path.exists(fpath):
             return None
@@ -108,7 +112,7 @@ class RemoteDataClient:
         try:
             mtime = os.path.getmtime(fpath)
             key = (local_folder, field)
-            
+
             if not force_refresh and key in self._data_cache:
                 cm, data = self._data_cache[key]
                 if cm == mtime:

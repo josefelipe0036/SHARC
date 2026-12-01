@@ -19,6 +19,7 @@ ITEMS = [{"id": "lobe", "title": "Antenna gain", "unit": "dBi", "vmin": 0.0, "vm
 
 
 def test_panel_keeps_valid_items_and_ignores_garbage():
+    """Check that panel keeps valid items and ignores garbage."""
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     from ui.components.legend_panel import LegendPanel
@@ -31,6 +32,7 @@ def test_panel_keeps_valid_items_and_ignores_garbage():
 
 
 def test_dock_shows_and_hides_with_the_scales_on_screen(win):
+    """Check that dock shows and hides with the scales on screen."""
     bridge = win.tab_preview._cesium_embed.bridge
     bridge.legend_changed.emit(json.dumps(ITEMS))
     assert win.dock_legend.isVisible() and win.dock_legend.isFloating()
@@ -40,6 +42,7 @@ def test_dock_shows_and_hides_with_the_scales_on_screen(win):
 
 
 def test_panel_paints_without_error():
+    """Check that panel paints without error."""
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     from ui.components.legend_panel import LegendPanel

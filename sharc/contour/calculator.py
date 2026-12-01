@@ -36,6 +36,7 @@ class NoTerrainData(Exception):
 
 
 class ContourCalculator:
+    """Contour calculator."""
     def __init__(self, budget: Budget, region: Region, p452: Optional[dict], height_fn: Callable[[float], float],
                  propagation_frequency_mhz: float = 3500.0, domain: Optional[Domain] = None, sweep: Sweep = Sweep()):
         self.budget, self.site = budget, budget.site

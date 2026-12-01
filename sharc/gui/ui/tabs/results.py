@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QSplitter, QGroupBox, QLabel, 
-    QRadioButton, QPushButton, QListWidget, QCheckBox, QComboBox, 
-    QLineEdit, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QSplitter, QGroupBox, QLabel,
+    QRadioButton, QPushButton, QListWidget, QCheckBox, QComboBox,
+    QLineEdit, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem,
     QDialog, QProgressBar, QMessageBox, QHeaderView, QFileDialog
 )
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -48,7 +48,7 @@ _KALEIDO_LOCK = threading.Lock()
 class ResultsTab(QWidget):
     """
     Results Tab - PySide6 Edition
-    Features: Smart Column Scan, float32 Optimization, Auto-Cache Clearing, 
+    Features: Smart Column Scan, float32 Optimization, Auto-Cache Clearing,
     and Dual Plotting Engine (Plotly/Matplotlib QtAgg).
     """
     # The Plotly preview is rendered in a worker thread. Its results come back to the GUI thread through
@@ -91,7 +91,7 @@ class ResultsTab(QWidget):
         self._update_timer = None
         self._max_axes = 9
         self._disable_traces = False
-        
+
         self._mpl_canvas = None
         self._mpl_toolbar = None
 
@@ -102,7 +102,7 @@ class ResultsTab(QWidget):
         default_field = self.result_fields[0]
         default_criteria = [
             {"val": -12.2, "type": "Vertical (X)", "label": "Prot -12.2dB", "color": "red", "enabled": True},
-            {"val": -6.0,  "type": "Vertical (X)", "label": "Prot -6dB",    "color": "orange", "enabled": True}
+            {"val": -6.0, "type": "Vertical (X)", "label": "Prot -6dB", "color": "orange", "enabled": True}
         ]
 
         self._axes_cfg = []
@@ -133,7 +133,7 @@ class ResultsTab(QWidget):
         paned = QSplitter(Qt.Horizontal)
         self.left_scroll = ScrollableContainer()
         left_frame = self.left_scroll.container
-        
+
         right_frame = QWidget()
         self.right_layout = QVBoxLayout(right_frame)
 
@@ -158,6 +158,7 @@ class ResultsTab(QWidget):
     _NARROW_PX = 900
 
     def resizeEvent(self, ev):  # noqa: N802
+        """Resize the event."""
         super().resizeEvent(ev)
         paned = getattr(self, "_paned", None)
         if paned is None:
@@ -179,7 +180,7 @@ class ResultsTab(QWidget):
         self.rb_local.setChecked(True)
         btn_conn = QPushButton("Connection...")
         btn_conn.clicked.connect(self._open_ssh_config)
-        
+
         src_frame.addWidget(self.rb_local)
         src_frame.addWidget(self.rb_remote)
         src_frame.addStretch()
@@ -201,7 +202,7 @@ class ResultsTab(QWidget):
         btn_add.clicked.connect(self._add_dir_handler)
         btn_rm.clicked.connect(self._remove_dir)
         btn_clr.clicked.connect(self._clear_all_dirs)
-        
+
         btn_frame.addWidget(btn_add)
         btn_frame.addWidget(btn_rm)
         btn_frame.addStretch()
@@ -214,12 +215,12 @@ class ResultsTab(QWidget):
         self.var_plot_selected_only.value_changed.connect(cb_plot_sel.setChecked)
         cb_plot_sel.toggled.connect(self.var_plot_selected_only.set)
         cb_plot_sel.setChecked(_as_bool(self.var_plot_selected_only.get()))
-        
+
         btn_all = QPushButton("Select All")
         btn_none = QPushButton("None")
         btn_all.clicked.connect(self.lb_dirs.selectAll)
         btn_none.clicked.connect(self.lb_dirs.clearSelection)
-        
+
         sel_frame.addWidget(cb_plot_sel)
         sel_frame.addStretch()
         sel_frame.addWidget(btn_all)
@@ -232,35 +233,35 @@ class ResultsTab(QWidget):
     def _build_style_editor(self, parent):
         frm_style = QGroupBox("Style (Applies to Selection)")
         l = QVBoxLayout(frm_style)
-        
+
         sf1 = QHBoxLayout()
         sf1.addWidget(QLabel("Legend:"))
         self.e_style_lbl = QLineEdit()
         sf1.addWidget(self.e_style_lbl)
         l.addLayout(sf1)
-        
+
         sf2 = QHBoxLayout()
         sf2.addWidget(QLabel("Color:"))
         self.cb_style_col = QComboBox()
         self.cb_style_col.addItems(["Auto", "tab:blue", "tab:orange", "tab:green", "tab:red", "black", "grey"])
         sf2.addWidget(self.cb_style_col)
-        
+
         sf2.addWidget(QLabel("Line:"))
         self.cb_style_ls = QComboBox()
         self.cb_style_ls.addItems(["Auto", "-", "--", "-.", ":"])
         sf2.addWidget(self.cb_style_ls)
-        
+
         sf2.addWidget(QLabel("Wid:"))
         self.sp_style_lw = QSpinBox()
         self.sp_style_lw.setRange(1, 5)
         self.sp_style_lw.setValue(2)
         sf2.addWidget(self.sp_style_lw)
-        
+
         btn_apply = QPushButton("Apply")
         btn_apply.clicked.connect(self._apply_style)
         sf2.addWidget(btn_apply)
         l.addLayout(sf2)
-        
+
         parent.layout().addWidget(frm_style)
 
     def _build_layout_controls(self, parent):
@@ -271,23 +272,23 @@ class ResultsTab(QWidget):
         self.sp_rows.setRange(1, 3)
         self.sp_rows.valueChanged.connect(self._schedule_update)
         l.addWidget(self.sp_rows)
-        
+
         l.addWidget(QLabel("Cols:"))
         self.sp_cols = QSpinBox()
         self.sp_cols.setRange(1, 3)
         self.sp_cols.valueChanged.connect(self._schedule_update)
         l.addWidget(self.sp_cols)
-        
+
         parent.layout().addWidget(frm)
 
     def _build_subplot_config(self, parent):
         frm = QGroupBox("Active Subplot Settings")
         l = QVBoxLayout(frm)
-        
+
         sel_frame = QHBoxLayout()
         sel_frame.addWidget(QLabel("Editing Subplot:"))
         self.cb_subplot_sel = QComboBox()
-        self.cb_subplot_sel.addItems([str(i+1) for i in range(self._max_axes)])
+        self.cb_subplot_sel.addItems([str(i + 1) for i in range(self._max_axes)])
         self.cb_subplot_sel.currentTextChanged.connect(self._on_subplot_selection_change)
         sel_frame.addWidget(self.cb_subplot_sel)
         sel_frame.addStretch()
@@ -296,7 +297,7 @@ class ResultsTab(QWidget):
         nb = QTabWidget()
         tab_axis = QWidget()
         l_axis = QVBoxLayout(tab_axis)
-        
+
         f_frame = QHBoxLayout()
         f_frame.addWidget(QLabel("CSV Field:"))
         self.cb_field = QComboBox()
@@ -312,7 +313,7 @@ class ResultsTab(QWidget):
         self.cb_mode.currentTextChanged.connect(self._on_config_change)
         g1.addWidget(self.cb_mode)
         l_axis.addLayout(g1)
-        
+
         def _add_line(lbl, default=""):
             h = QHBoxLayout()
             h.addWidget(QLabel(lbl))
@@ -321,7 +322,7 @@ class ResultsTab(QWidget):
             h.addWidget(e)
             l_axis.addLayout(h)
             return e
-            
+
         self.e_title = _add_line("Chart Title:")
         self.e_xlabel = _add_line("X Label:")
         self.e_ylabel = _add_line("Y Label:")
@@ -352,14 +353,14 @@ class ResultsTab(QWidget):
         lim_l.addWidget(QLabel("Min"), 0, 1)
         lim_l.addWidget(QLabel("Max"), 0, 2)
         lim_l.addWidget(QLabel("Step"), 0, 3)
-        
+
         lim_l.addWidget(QLabel("X Axis:"), 1, 0)
         self.e_xmin = QLineEdit()
         self.e_xmax = QLineEdit()
         self.e_xstep = QLineEdit()
         for i, w in enumerate([self.e_xmin, self.e_xmax, self.e_xstep]):
             w.textChanged.connect(self._on_config_change)
-            lim_l.addWidget(w, 1, i+1)
+            lim_l.addWidget(w, 1, i + 1)
 
         lim_l.addWidget(QLabel("Y Axis:"), 2, 0)
         self.e_ymin = QLineEdit()
@@ -367,21 +368,21 @@ class ResultsTab(QWidget):
         self.e_ystep = QLineEdit()
         for i, w in enumerate([self.e_ymin, self.e_ymax, self.e_ystep]):
             w.textChanged.connect(self._on_config_change)
-            lim_l.addWidget(w, 2, i+1)
-        
+            lim_l.addWidget(w, 2, i + 1)
+
         l_axis.addWidget(lim_box)
-        
+
         # Tab 2: Criteria
         tab_crit = QWidget()
         l_crit = QVBoxLayout(tab_crit)
-        
+
         self.tv_crit = QTableWidget(0, 4)
         self.tv_crit.setHorizontalHeaderLabels(["Status", "Val", "Type", "Label"])
         self.tv_crit.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.tv_crit.setSelectionBehavior(QTableWidget.SelectRows)
         self.tv_crit.cellDoubleClicked.connect(self._toggle_criteria)
         l_crit.addWidget(self.tv_crit)
-        
+
         btns = QHBoxLayout()
         btn_add_c = QPushButton("Add...")
         btn_tog_c = QPushButton("Toggle")
@@ -398,7 +399,7 @@ class ResultsTab(QWidget):
         nb.addTab(tab_axis, "Data && Axis")
         nb.addTab(tab_crit, "Protection Criteria")
         l.addWidget(nb)
-        
+
         parent.layout().addWidget(frm)
 
     def _build_plot_preview(self, parent):
@@ -427,11 +428,11 @@ class ResultsTab(QWidget):
         self.preview_frame = QWidget()
         self.preview_layout = QVBoxLayout(self.preview_frame)
         self.preview_layout.setContentsMargins(0, 0, 0, 0)
-        
+
         self.lbl_preview = QLabel("Waiting for data...")
         self.lbl_preview.setAlignment(Qt.AlignCenter)
         self.preview_layout.addWidget(self.lbl_preview)
-        
+
         self.pb_loading = QProgressBar()
         self.pb_loading.hide()
         self.preview_layout.addWidget(self.pb_loading)
@@ -444,28 +445,28 @@ class ResultsTab(QWidget):
         win.setWindowTitle("SSH Connection Settings")
         win.resize(300, 200)
         l = QVBoxLayout(win)
-        
+
         l.addWidget(QLabel("Host:"))
         e_host = QLineEdit(str(self.app.ssh_host.get()))
         e_host.textChanged.connect(self.app.ssh_host.set)
         l.addWidget(e_host)
-        
+
         l.addWidget(QLabel("User:"))
         e_user = QLineEdit(str(self.app.ssh_user.get()))
         e_user.textChanged.connect(self.app.ssh_user.set)
         l.addWidget(e_user)
-        
+
         l.addWidget(QLabel("Password:"))
         e_pass = QLineEdit(str(self.app.ssh_password.get()))
         e_pass.setEchoMode(QLineEdit.Password)
         e_pass.textChanged.connect(self.app.ssh_password.set)
         l.addWidget(e_pass)
-        
+
         l.addWidget(QLabel("Port:"))
         e_port = QLineEdit(str(self.app.ssh_port.get()))
         e_port.textChanged.connect(self.app.ssh_port.set)
         l.addWidget(e_port)
-        
+
         btn = QPushButton("Close")
         btn.clicked.connect(win.accept)
         l.addWidget(btn)
@@ -495,25 +496,25 @@ class ResultsTab(QWidget):
         if not cli:
             QMessageBox.critical(self, "SSH Error", "Could not connect.\nCheck 'Connection' settings.")
             return None
-        
+
         win = QDialog(self)
         win.setWindowTitle("Select Remote Folder(s)")
         win.resize(600, 400)
         l = QVBoxLayout(win)
-        
+
         top = QHBoxLayout()
         e_path = QLineEdit("/home")
         top.addWidget(e_path)
         l.addLayout(top)
-        
+
         from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
         tv = QTreeWidget()
         tv.setHeaderLabels(["Directory"])
         tv.setSelectionMode(QTreeWidget.ExtendedSelection)
         l.addWidget(tv)
-        
+
         chosen_paths = []
-        
+
         def _ls(p):
             tv.clear()
             e_path.setText(p)
@@ -523,17 +524,17 @@ class ResultsTab(QWidget):
                         QTreeWidgetItem(tv, [item])
             except Exception:
                 pass
-                
+
         def _enter(item, column):
             _ls(posixpath.join(e_path.text(), item.text(0)))
-            
+
         tv.itemDoubleClicked.connect(_enter)
-        
+
         btn_box = QHBoxLayout()
         btn_up = QPushButton("Up Level")
         btn_up.clicked.connect(lambda: _ls(posixpath.dirname(e_path.text())))
         btn_sel = QPushButton("Select Selected Folder(s)")
-        
+
         def _select():
             base_p = e_path.text()
             items = tv.selectedItems()
@@ -543,13 +544,13 @@ class ResultsTab(QWidget):
                 for item in items:
                     chosen_paths.append(posixpath.join(base_p, item.text(0)))
             win.accept()
-            
+
         btn_sel.clicked.connect(_select)
         btn_box.addWidget(btn_up)
         btn_box.addStretch()
         btn_box.addWidget(btn_sel)
         l.addLayout(btn_box)
-        
+
         _ls(e_path.text())
         win.exec()
         return chosen_paths if chosen_paths else None
@@ -576,7 +577,7 @@ class ResultsTab(QWidget):
             idx = np.linspace(0, n - 1, downsample_to).astype(int)
             x, y = x[idx], (idx + 1) / n
         else:
-            y = np.arange(1, n+1)/n
+            y = np.arange(1, n + 1) / n
         if ccdf: y = 1.0 - y
         return x, y
 
@@ -669,7 +670,7 @@ class ResultsTab(QWidget):
         color = self.cb_style_col.currentText()
         ls = self.cb_style_ls.currentText()
         lw = self.sp_style_lw.value()
-        
+
         for item in items:
             idx = item.row()
             if idx < len(self.app.res_dirs):
@@ -689,7 +690,7 @@ class ResultsTab(QWidget):
         idx = int(self.cb_subplot_sel.currentText()) - 1
         cfg = self._axes_cfg[idx]
         self._disable_traces = True
-        
+
         self.cb_field.setCurrentText(cfg.get("field", ""))
         self.cb_mode.setCurrentText(cfg.get("mode", "CDF"))
         self.e_title.setText(cfg.get("title", ""))
@@ -699,14 +700,14 @@ class ResultsTab(QWidget):
         self.cb_ylog.setChecked(cfg.get("y_log", False))
         self.e_leg_suffix.setText(cfg.get("legend_suffix", ""))
         self.e_xshift.setText(str(cfg.get("x_shift", 0.0)))
-        
+
         self.e_xmin.setText(cfg.get("x_min", ""))
         self.e_xmax.setText(cfg.get("x_max", ""))
         self.e_xstep.setText(cfg.get("x_step", ""))
         self.e_ymin.setText(cfg.get("y_min", ""))
         self.e_ymax.setText(cfg.get("y_max", ""))
         self.e_ystep.setText(cfg.get("y_step", ""))
-        
+
         self._refresh_criteria_list(cfg.get("criteria", []))
         self._disable_traces = False
 
@@ -714,7 +715,7 @@ class ResultsTab(QWidget):
         if self._disable_traces: return
         idx = int(self.cb_subplot_sel.currentText()) - 1
         cfg = self._axes_cfg[idx]
-        
+
         cfg["field"] = self.cb_field.currentText()
         cfg["mode"] = self.cb_mode.currentText()
         cfg["title"] = self.e_title.text()
@@ -731,7 +732,7 @@ class ResultsTab(QWidget):
         cfg["y_step"] = self.e_ystep.text()
         try: cfg["x_shift"] = float(self.e_xshift.text())
         except ValueError: pass
-            
+
         self._schedule_update()
 
     def _refresh_dir_listbox(self):
@@ -786,30 +787,30 @@ class ResultsTab(QWidget):
     def _add_criteria_dialog(self):
         idx = int(self.cb_subplot_sel.currentText()) - 1
         cfg = self._axes_cfg[idx]
-        
+
         win = QDialog(self)
         win.setWindowTitle("Add Protection Criteria")
         win.resize(320, 300)
         l = QVBoxLayout(win)
-        
+
         l.addWidget(QLabel("Value:"))
         e_val = QLineEdit("0.0")
         l.addWidget(e_val)
-        
+
         l.addWidget(QLabel("Type:"))
         cb_type = QComboBox()
         cb_type.addItems(["Vertical (X)", "Horizontal (Prob)"])
         l.addWidget(cb_type)
-        
+
         l.addWidget(QLabel("Label:"))
         e_label = QLineEdit()
         l.addWidget(e_label)
-        
+
         l.addWidget(QLabel("Color:"))
         cb_color = QComboBox()
         cb_color.addItems(["red", "green", "blue", "black", "orange"])
         l.addWidget(cb_color)
-        
+
         def _apply():
             try:
                 val = float(e_val.text())
@@ -819,7 +820,7 @@ class ResultsTab(QWidget):
                 win.accept()
             except ValueError:
                 QMessageBox.critical(win, "Error", "Invalid Number")
-                
+
         btns = QHBoxLayout()
         btn_apply = QPushButton("Apply")
         btn_apply.clicked.connect(_apply)
@@ -868,7 +869,7 @@ class ResultsTab(QWidget):
             state = self._plot_state()
         rows, cols = state["rows"], state["cols"]
         axes_cfg, res_dirs, res_styles = state["axes_cfg"], state["res_dirs"], state["res_styles"]
-        n_plots = min(rows*cols, self._max_axes)
+        n_plots = min(rows * cols, self._max_axes)
         total_steps = n_plots * max(1, len(res_dirs))
         current_step = 0
         last_progress_time = 0
@@ -884,7 +885,7 @@ class ResultsTab(QWidget):
 
         dash_map = {"-": "solid", "--": "dash", "-.": "dashdot", ":": "dot", "Auto": None}
         color_map = {"tab:blue": "#1f77b4", "tab:orange": "#ff7f0e", "tab:green": "#2ca02c", "tab:red": "#d62728"}
-        
+
         sel_indices = state["sel_indices"]
         plot_selected_only = state["plot_selected_only"]
         refreshed = set()      # a forced refresh reads each file once, even when several subplots show it
@@ -939,13 +940,13 @@ class ResultsTab(QWidget):
 
             xaxis_params = dict(title_text=cfg.get("x_label") or field, type="log" if cfg["x_log"] else "linear", showgrid=True)
             yaxis_params = dict(title_text=cfg.get("y_label") or f"Prob ({cfg['mode']})", type="log" if cfg["y_log"] else "linear", showgrid=True)
-            
+
             try:
                 xmin, xmax = float(cfg.get("x_min", "")), float(cfg.get("x_max", ""))
                 if cfg["x_log"]: xaxis_params["range"] = [math.log10(xmin) if xmin > 0 else 0, math.log10(xmax) if xmax > 0 else 1]
                 else: xaxis_params["range"] = [xmin, xmax]
             except ValueError: pass
-            
+
             try:
                 ymin, ymax = float(cfg.get("y_min", "")), float(cfg.get("y_max", ""))
                 if cfg["y_log"]: yaxis_params["range"] = [math.log10(ymin) if ymin > 0 else 0, math.log10(ymax) if ymax > 0 else 1]
@@ -988,7 +989,7 @@ class ResultsTab(QWidget):
             self.pb_loading.hide()
             try:
                 plotter = MatplotlibPlotter(
-                    self._axes_cfg, self.app.res_dirs, self.app.res_styles, 
+                    self._axes_cfg, self.app.res_dirs, self.app.res_styles,
                     self.sp_rows.value(), self.sp_cols.value(), self._max_axes
                 )
                 refreshed = set()
@@ -1001,7 +1002,7 @@ class ResultsTab(QWidget):
                 sel_indices = [i.row() for i in self.lb_dirs.selectedIndexes()]
                 fig = plotter.create_figure(sorted_provider, plot_selected_only=self.var_plot_selected_only.get(),
                                             selected_indices=sel_indices, data_is_sorted=True)
-                
+
                 self._mpl_canvas = FigureCanvasQTAgg(fig)
                 self._mpl_toolbar = NavigationToolbar2QT(self._mpl_canvas, self.preview_frame)
                 self.preview_layout.addWidget(self._mpl_canvas)
@@ -1013,7 +1014,7 @@ class ResultsTab(QWidget):
             self.lbl_preview.show()
             w = max(400, min(self.lbl_preview.width(), 1920))
             h = max(300, min(self.lbl_preview.height(), 1080))
-            
+
             self.lbl_preview.setText("Preparing Plot...")
             self.pb_loading.setValue(0)
             self.pb_loading.show()

@@ -153,7 +153,7 @@ class PropagationClutterLoss(Propagation):
         frequency = frequency / 1000
         # Convert to percentage
         loc_percentage = loc_percentage * 100
-        ## Check mean_clutter_height
+        # Check mean_clutter_height
         allowed = {"low", "mid", "high"}
         if str(mean_clutter_height).lower() not in allowed:
             raise ValueError("Invalid type of mean_clutter_height. mean_clutter_height must be 'Low', 'Mid', or 'High'")

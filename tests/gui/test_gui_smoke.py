@@ -17,16 +17,19 @@ for _p in (_GUI, _REPO):
 
 @pytest.fixture
 def gui(_gui_session):
+    """Gui."""
     return _gui_session
 
 
 def test_stylesheet_builds_for_both_themes(gui):
+    """Check that stylesheet builds for both themes."""
     gui_main, _, _ = gui
     for theme in ("dark", "light"):
         assert len(gui_main.build_stylesheet(theme)) > 1000
 
 
 def test_all_pages_open(gui):
+    """Check that all pages open."""
     _, app, win = gui
     for key, label, *_ in win.pages_config:
         win._switch_page(key, label)
@@ -35,5 +38,6 @@ def test_all_pages_open(gui):
 
 
 def test_preview_cesium_available(gui):
+    """Check that preview cesium available."""
     from ui.tabs import preview
     assert preview.HAS_CESIUM, "CesiumJS não encontrado em sharc/gui/web/cesium_preview/vendor/cesium"

@@ -93,6 +93,7 @@ class TerrainStateManager:
                 var.value_changed.connect(lambda val, key=k: self._settings.setValue(f"terrain/{key}", val))
 
     def get(self, key: str) -> SharcVar:
+        """Return."""
         if key not in self.vars:
             self.vars[key] = SharcVar("")
         return self.vars[key]
@@ -266,6 +267,7 @@ class TerrainTab(QWidget):
 
     # --------------------------------------------------------------- region
     def region_bbox(self) -> Optional[ts_mod.BBox]:
+        """Region bbox."""
         def num(key, default=0.0):
             try:
                 return float(str(self.state.get(key).get()).replace(",", "."))
@@ -303,6 +305,7 @@ class TerrainTab(QWidget):
 
     # ------------------------------------------------------------- download
     def download(self):
+        """Download."""
         bbox = self.region_bbox()
         if bbox is None:
             self.lbl_status.setText("Choose a region first.")
@@ -349,6 +352,7 @@ class TerrainTab(QWidget):
         self._redraw_preview()
 
     def clear_active(self):
+        """Clear the active."""
         self.active, self.meta, self.summary = None, None, None
         self.lbl_status.setText("No terrain loaded.")
         self._redraw_preview()

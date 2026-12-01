@@ -60,6 +60,7 @@ def _fill(tab, rasters):
 
 
 def test_page_is_registered_as_a_document_tab_and_reachable(win):
+    """Check that page is registered as a document tab and reachable."""
     assert hasattr(win, "tab_contour")
     assert "contour" in win._doc_pages
     win._switch_page("contour", "Protection Contour")
@@ -68,6 +69,7 @@ def test_page_is_registered_as_a_document_tab_and_reachable(win):
 
 
 def test_preset_fills_the_site_and_editing_it_switches_to_custom(win):
+    """Check that preset fills the site and editing it switches to custom."""
     tab = win.tab_contour
     tab._apply_preset("ROEN")
     assert tab.w["lat"].value() == pytest.approx(-3.8735) and tab.w["freq"].value() == pytest.approx(4895.0)
@@ -77,6 +79,7 @@ def test_preset_fills_the_site_and_editing_it_switches_to_custom(win):
 
 
 def test_run_is_refused_with_a_clear_message_when_data_is_missing(win):
+    """Check that run is refused with a clear message when data is missing."""
     tab = win.tab_contour
     tab.w["dem"].setText("")
     assert tab.run(1) is False
@@ -92,6 +95,7 @@ def test_run_is_refused_with_a_clear_message_when_data_is_missing(win):
 
 
 def test_campaign_runs_shows_results_and_exports(win, rasters, tmp_path):
+    """Check that campaign runs shows results and exports."""
     tab = win.tab_contour
     _fill(tab, rasters)
     assert tab.run(1) is True
@@ -126,6 +130,7 @@ def test_campaign_runs_shows_results_and_exports(win, rasters, tmp_path):
 
 
 def test_cancel_stops_early_and_keeps_the_page_usable(win, rasters):
+    """Check that cancel stops early and keeps the page usable."""
     tab = win.tab_contour
     _fill(tab, rasters)
     tab.w["ray_step"].setValue(5.0)                                            # 72 rays: enough time to cancel
@@ -139,6 +144,7 @@ def test_cancel_stops_early_and_keeps_the_page_usable(win, rasters):
 
 
 def test_worker_processes_give_the_same_rows_as_serial(rasters):
+    """Check that worker processes give the same rows as serial."""
     from sharc.contour import campaign
     from sharc.contour.budget import ReferenceBs
     from sharc.contour.calculator import Sweep
@@ -176,6 +182,7 @@ def _rows(n=8):
 
 
 def test_scene_payload_has_one_closed_curve_per_off_axis_and_the_violated_ends():
+    """Check that scene payload has one closed curve per off axis and the violated ends."""
     from core import contour_scene
     data = contour_scene.payload(_rows(), "Test dish", 50.5, 6.9)
     assert [c["off_axis_deg"] for c in data["curves"]] == [0.0, 90.0]
@@ -191,6 +198,7 @@ def test_scene_payload_has_one_closed_curve_per_off_axis_and_the_violated_ends()
 
 
 def test_show_in_3d_sends_the_contour_to_the_preview_and_switches_page(win, monkeypatch):
+    """Check that show in 3d sends the contour to the preview and switches page."""
     import json
     import re
     tab = win.tab_contour
@@ -217,6 +225,7 @@ def test_show_in_3d_sends_the_contour_to_the_preview_and_switches_page(win, monk
 
 
 def test_the_javascript_declares_what_the_python_sends():
+    """Check that the javascript declares what the python sends."""
     js = open(os.path.join(_REPO, "sharc", "gui", "web", "cesium_preview", "app.js"), encoding="utf-8").read()
     for name in ("function setContour(", "function clearContour(", "CustomDataSource(\"Protection contour\")"):
         assert name in js
@@ -224,6 +233,7 @@ def test_the_javascript_declares_what_the_python_sends():
 
 
 def test_progress_shows_an_estimate_only_when_there_is_something_to_extrapolate(win):
+    """Check that progress shows an estimate only when there is something to extrapolate."""
     import time
     tab = win.tab_contour
     tab._started = time.time() - 30.0

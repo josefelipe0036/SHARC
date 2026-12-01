@@ -6,6 +6,7 @@ from core import job_scheduler as js
 
 @pytest.fixture()
 def tray(win):
+    """Tray."""
     t = win.tray
     old_avail, old_msg = t.available, t.last_message
     t.available = True                      # the offscreen platform has no real tray
@@ -19,6 +20,7 @@ def tray(win):
 
 
 def test_close_with_running_jobs_hides_and_notifies(win, tray, monkeypatch):
+    """Check that close with running jobs hides and notifies."""
     monkeypatch.setattr(tray, "keep_running_enabled", staticmethod(lambda: True))
     win.scheduler.set_max_parallel(1)
     monkeypatch.setattr(win.scheduler, "_start_fn", lambda path: None)   # do not launch processes
@@ -32,11 +34,13 @@ def test_close_with_running_jobs_hides_and_notifies(win, tray, monkeypatch):
 
 
 def test_close_without_jobs_does_not_hide(win, tray, monkeypatch):
+    """Check that close without jobs does not hide."""
     monkeypatch.setattr(tray, "keep_running_enabled", staticmethod(lambda: True))
     assert tray.active_jobs() == 0 and not tray.should_hide()
 
 
 def test_setting_can_turn_the_behaviour_off(win, tray, monkeypatch):
+    """Check that setting can turn the behaviour off."""
     monkeypatch.setattr(win.scheduler, "_start_fn", lambda path: None)
     win.scheduler.submit(["y.yaml"])
     monkeypatch.setattr(tray, "keep_running_enabled", staticmethod(lambda: False))
@@ -44,6 +48,7 @@ def test_setting_can_turn_the_behaviour_off(win, tray, monkeypatch):
 
 
 def test_finishing_in_background_notifies(win, tray, monkeypatch):
+    """Check that finishing in background notifies."""
     monkeypatch.setattr(win.scheduler, "_start_fn", lambda path: None)
     (job,) = win.scheduler.submit(["z.yaml"])
     tray._on_queue_changed()                          # records that work is active
@@ -53,6 +58,7 @@ def test_finishing_in_background_notifies(win, tray, monkeypatch):
 
 
 def test_tray_tooltip_reports_progress(win, tray, monkeypatch):
+    """Check that tray tooltip reports progress."""
     monkeypatch.setattr(win.scheduler, "_start_fn", lambda path: None)
     (job,) = win.scheduler.submit(["p.yaml"])
     win.scheduler.on_status({"iid": job.path, "status": "Running", "pct": "40%"})
@@ -72,6 +78,7 @@ def close_pref():
 
 @pytest.mark.parametrize("value", ["minimize", "quit"])
 def test_remembered_close_action_skips_the_dialog(tray, close_pref, value, monkeypatch):
+    """Check that remembered close action skips the dialog."""
     close_pref.set_close_action(value)
     from PySide6.QtWidgets import QMessageBox
     monkeypatch.setattr(QMessageBox, "exec", lambda self: pytest.fail("dialog must not open"))
@@ -79,6 +86,7 @@ def test_remembered_close_action_skips_the_dialog(tray, close_pref, value, monke
 
 
 def test_invalid_stored_close_action_falls_back_to_ask(close_pref):
+    """Check that invalid stored close action falls back to ask."""
     from PySide6.QtCore import QSettings
     QSettings("SHARC", "GUI").setValue("tray/close_action", "bogus")
     assert close_pref.close_action() == "ask"
@@ -86,6 +94,7 @@ def test_invalid_stored_close_action_falls_back_to_ask(close_pref):
 
 @pytest.mark.parametrize("label,expected", [("Minimize to tray", "minimize"), ("Quit SHARC", "quit"), ("Cancel", "cancel")])
 def test_dialog_buttons_map_to_choices(tray, close_pref, label, expected, monkeypatch):
+    """Check that dialog buttons map to choices."""
     close_pref.set_close_action("ask")
     from PySide6.QtWidgets import QMessageBox
 
@@ -100,6 +109,7 @@ def test_dialog_buttons_map_to_choices(tray, close_pref, label, expected, monkey
 
 
 def test_interactive_close_minimizes_to_tray(win, tray, close_pref, monkeypatch):
+    """Check that interactive close minimizes to tray."""
     monkeypatch.delenv("SHARC_GUI_NO_RESTORE", raising=False)
     monkeypatch.setattr(tray, "close_choice", lambda: "minimize")
     monkeypatch.setattr(win, "saveGeometry", lambda: b"")           # keep the test from touching saved layout
@@ -113,6 +123,7 @@ def test_interactive_close_minimizes_to_tray(win, tray, close_pref, monkeypatch)
 
 
 def test_interactive_close_cancel_keeps_window(win, tray, monkeypatch):
+    """Check that interactive close cancel keeps window."""
     monkeypatch.delenv("SHARC_GUI_NO_RESTORE", raising=False)
     monkeypatch.setattr(tray, "close_choice", lambda: "cancel")
     from PySide6.QtCore import QSettings

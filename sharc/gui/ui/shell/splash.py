@@ -28,17 +28,21 @@ OK, WARN, FAIL = "ok", "warning", "failed"
 
 @dataclass
 class StartupReport:
+    """Startup report."""
     results: List[Tuple[str, str, str]] = field(default_factory=list)   # (check, status, detail)
     seconds: float = 0.0
 
     def add(self, name: str, status: str, detail: str = "") -> None:
+        """Add."""
         self.results.append((name, status, detail))
 
     @property
     def problems(self) -> List[Tuple[str, str, str]]:
+        """Problems."""
         return [r for r in self.results if r[1] != OK]
 
     def summary(self) -> str:
+        """Summary."""
         n = len(self.results)
         bad = len(self.problems)
         return f"Start-up checks: {n - bad}/{n} passed in {self.seconds:.1f} s" + (
@@ -158,10 +162,12 @@ class StartupSplash(QSplashScreen):
 
     # -- API used by run_startup
     def progress(self, pct: int, text: str) -> None:
+        """Progress."""
         self._pct, self._text = pct, text
         self.animate(0.0)
 
     def mark(self, label: str, status: str) -> None:
+        """Mark."""
         self._log.append((label, status))
         self.animate(0.12)
 
@@ -178,6 +184,7 @@ class StartupSplash(QSplashScreen):
 
     # -- painting
     def drawContents(self, p: QPainter) -> None:
+        """Draw the contents."""
         t = time.time() - self._t0
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.TextAntialiasing)

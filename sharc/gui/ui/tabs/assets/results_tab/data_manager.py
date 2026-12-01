@@ -6,11 +6,13 @@ import posixpath
 import shutil
 import csv
 
+
 class ResultsDataManager:
+    """Results data manager."""
     def __init__(self, runner_manager, outdir_var_getter):
         self.runner = runner_manager
         self.outdir_var_getter = outdir_var_getter
-        
+
         self._data_cache = collections.OrderedDict()
         self._cache_limit = 50  # Max number of datasets to keep in RAM
 
@@ -37,10 +39,10 @@ class ResultsDataManager:
     def _sync_remote_file(self, tag, field, force_refresh=False):
         if not tag.startswith("ssh://"):
             return tag
-        
+
         remote_path = tag[6:]
         fname = f"{field}.csv"
-        
+
         base = self._get_base_dir()
         safe_name = remote_path.strip("/").replace("/", "__").replace(":", "_")
         local_dir = os.path.join(base, "_remote_cache", safe_name)
@@ -56,13 +58,14 @@ class ResultsDataManager:
                 rem_file = posixpath.join(remote_path, fname)
                 sftp.get(rem_file, local_file)
                 sftp.close()
-            except Exception as e:
+            except Exception:
                 # If we fail, trust the local cache if it exists
                 pass
 
         return local_dir
 
     def get_data(self, folder_tag, field, force_refresh=False):
+        """Return the data."""
         # 1. Sync File Local or Remote
         local_folder = self._sync_remote_file(folder_tag, field, force_refresh)
         fpath = os.path.join(local_folder, f"{field}.csv")
@@ -74,14 +77,14 @@ class ResultsDataManager:
         key = (local_folder, field)
         try:
             mtime = os.path.getmtime(fpath)
-            
+
             if not force_refresh and key in self._data_cache:
                 cm, data = self._data_cache[key]
                 if cm == mtime:
                     # Move to end since it was recently used
                     self._data_cache.move_to_end(key)
                     return data
-            
+
             # 3. Read Header Optimization
             df_header = pd.read_csv(fpath, nrows=0)
             target_col = None
@@ -97,15 +100,15 @@ class ResultsDataManager:
                 # 4. Read Target Column as float32
                 df = pd.read_csv(fpath, usecols=[target_col], dtype={target_col: np.float32})
                 data = df[target_col].dropna().values
-                
+
                 # Update Cache
                 self._data_cache[key] = (mtime, data)
                 self._data_cache.move_to_end(key)
-                
+
                 # Check bounds
                 if len(self._data_cache) > self._cache_limit:
                     self._data_cache.popitem(last=False)  # pop oldest
-                    
+
                 return data
 
         except Exception:
@@ -113,11 +116,12 @@ class ResultsDataManager:
         return None
 
     def compute_ecdf(self, x, ccdf=False, downsample_to=0):
+        """Compute the ecdf."""
         x = np.sort(x)
         n = x.size
         if n == 0:
             return [], []
-        y = np.arange(1, n+1) / n
+        y = np.arange(1, n + 1) / n
         if ccdf:
             y = 1.0 - y
 
@@ -135,7 +139,7 @@ class ResultsDataManager:
         if folder.startswith("ssh://"):
             if not self.runner or not self.runner.ssh_client:
                 raise ValueError("Not connected to SSH.")
-            
+
             path = folder[6:]
             sftp = self.runner.ssh_client.open_sftp()
             try:

@@ -26,6 +26,7 @@ def _es(win):
 
 
 def test_footprint_gain_peaks_at_the_centre_and_falls_off(win):
+    """Check that footprint gain peaks at the centre and falls off."""
     fp = sat_footprint.compute(_es(win))
     assert fp, "default scenario has a space station"
     n = fp["n"]
@@ -36,6 +37,7 @@ def test_footprint_gain_peaks_at_the_centre_and_falls_off(win):
 
 
 def test_summary_has_a_consistent_interference_budget(win):
+    """Check that summary has a consistent interference budget."""
     s = sat_footprint.compute(_es(win))["summary"]
     assert 30000 < s["altitude_km"] < 40000                               # GSO by default
     assert s["beamwidth_deg"] > 0 and s["peak_gain_dbi"] > 20
@@ -46,18 +48,21 @@ def test_summary_has_a_consistent_interference_budget(win):
 
 
 def test_psd_footprint_is_present_when_the_system_has_a_tx_psd(win):
+    """Check that psd footprint is present when the system has a tx psd."""
     fp = sat_footprint.compute(_es(win))
     psd = fp["maps"].get("sat_psd")
     assert psd is None or (psd["unit"] == "dBm/MHz" and psd["vmax"] > psd["vmin"])
 
 
 def test_composite_scene_ships_the_footprint(win):
+    """Check that composite scene ships the footprint."""
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     scene = json.loads(win.tab_preview._cesium_scene_provider("SCENARIO"))
     assert scene["system"]["footprint"]["summary"]["inr_db"] is not None
 
 
 def test_roles_and_per_bs_contributions(win):
+    """Check that roles and per bs contributions."""
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     scene = json.loads(win.tab_preview._cesium_scene_provider("SCENARIO"))
     info = scene["imt"]["interference"]
@@ -70,6 +75,7 @@ def test_roles_and_per_bs_contributions(win):
 
 
 def test_earth_station_victim_gets_contributions_too(win):
+    """Check that earth station victim gets contributions too."""
     win.var_system.set("SINGLE_EARTH_STATION")
     try:
         win.tab_imt.state.get("topo_type").set("MACROCELL")
@@ -83,6 +89,7 @@ def test_earth_station_victim_gets_contributions_too(win):
 
 
 def test_footprint_is_centred_on_where_the_engine_points_the_satellite(win):
+    """Check that footprint is centred on where the engine points the satellite."""
     fp = sat_footprint.compute(_es(win))
     ref = _es(win).reference
     lat_c, lon_c = (fp["south"] + fp["north"]) / 2, (fp["west"] + fp["east"]) / 2
@@ -93,6 +100,7 @@ def test_footprint_is_centred_on_where_the_engine_points_the_satellite(win):
 
 
 def test_antenna_failure_is_reported_in_the_scene_not_hidden(win, monkeypatch):
+    """Check that antenna failure is reported in the scene not hidden."""
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     clean = json.loads(win.tab_preview._cesium_scene_provider("SCENARIO"))
     assert not clean.get("warnings")
@@ -122,6 +130,7 @@ def _peak(ant):
 
 
 def test_beamwidths_directivity_follow_the_pattern():
+    """Check that beamwidths directivity follow the pattern."""
     from core.antenna_service import build_antenna
     s672 = build_antenna("ITU-R S.672", {"antenna_gain": 40, "antenna_3_dB_bw": 0.6, "antenna_l_s": -25})
     bw, bw_minor = sat_footprint._beamwidths_deg(s672, 40.0)
@@ -140,6 +149,7 @@ def test_beamwidths_directivity_follow_the_pattern():
 
 
 def test_footprint_shape_and_summary_change_with_the_antenna(win):
+    """Check that footprint shape and summary change with the antenna."""
     import numpy as np
     es = _es(win)
     old = es.system.antenna
@@ -171,6 +181,7 @@ def test_footprint_shape_and_summary_change_with_the_antenna(win):
 
 
 def test_3d_lobe_is_not_circular_for_an_elliptical_antenna():
+    """Check that 3d lobe is not circular for an elliptical antenna."""
     import numpy as np
     from core import gain_lobe
     round_ = gain_lobe.sample_axisymmetric_gain(_taylor(1.6, 1.6))

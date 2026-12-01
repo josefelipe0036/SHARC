@@ -29,6 +29,7 @@ COLUMNS = ["az_enu_deg", "az_north_deg", "off_axis_deg", "contour_m", "marker", 
 
 @dataclass
 class ContourConfig:
+    """Contour config."""
     site: RasSite
     region: Region
     bs: ReferenceBs = field(default_factory=ReferenceBs)
@@ -45,6 +46,7 @@ class ContourConfig:
     off_axis_deg: Sequence[float] = (0.0, 90.0, 135.0)
 
     def build(self) -> ContourCalculator:
+        """Build."""
         from sharc.contour.domain import Domain
         from sharc.contour.heights import HeightTable, constant_height
         height_fn = (HeightTable(self.database_csv, self.site.lat_deg, self.site.lon_deg, self.height_window,
@@ -54,6 +56,7 @@ class ContourConfig:
                                  self.propagation_frequency_mhz, domain, self.sweep)
 
     def azimuths(self) -> np.ndarray:
+        """Azimuths."""
         return geometry.ray_azimuths(self.ray_step_deg)
 
 
@@ -123,6 +126,7 @@ def run_campaign(config: ContourConfig, processes: int = 1, progress: Optional[C
 
 
 def write_csv(rows: Sequence[dict], path: str) -> str:
+    """Write the csv."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS)

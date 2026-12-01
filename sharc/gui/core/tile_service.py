@@ -54,12 +54,14 @@ _cache_dir: Optional[Path] = None
 
 
 def set_cache_dir(path) -> None:
+    """Set the cache dir."""
     global _cache_dir
     _cache_dir = Path(path)
     _cache_dir.mkdir(parents=True, exist_ok=True)
 
 
 def cache_dir() -> Path:
+    """Cache dir."""
     global _cache_dir
     if _cache_dir is None:
         import tempfile
@@ -218,6 +220,7 @@ def _smooth(a: np.ndarray, k: int) -> np.ndarray:
 
 def tile_hillshade_png(z: int, x: int, y: int, azimuth: float = 315.0, altitude: float = 40.0,
                        exaggeration: float = 2.0) -> Optional[bytes]:
+    """Tile hillshade png."""
     f = cache_dir() / "hillshade" / str(z) / str(x) / f"{y}.png"
     if f.is_file():
         return f.read_bytes()
@@ -338,6 +341,7 @@ def worldcover_codes(z: int, x: int, y: int) -> Optional[np.ndarray]:
 
 
 def tile_clutter_png(z: int, x: int, y: int, opacity: float = 1.0, clean: bool = False) -> Optional[bytes]:
+    """Tile clutter png."""
     palette = CLEAN_COLORS if clean else WORLDCOVER_COLORS
     f = cache_dir() / ("clutter_clean" if clean else "clutter") / str(z) / str(x) / f"{y}.png"
     if f.is_file():

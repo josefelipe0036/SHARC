@@ -74,6 +74,7 @@ class SectionWindow(QDockWidget):
         self._restored = False
 
     def restore(self):
+        """Restore."""
         if self._restored:
             return
         self._restored = True
@@ -86,6 +87,7 @@ class SectionWindow(QDockWidget):
             pass
 
     def closeEvent(self, ev):  # noqa: N802
+        """Close the event."""
         self.restore()
         super().closeEvent(ev)
 
@@ -101,6 +103,7 @@ class ResponsiveScrollArea(QScrollArea):
 
 
 class WorkbenchMixin:
+    """Workbench mixin."""
     # ------------------------------------------------------------------
     # Layout principal
     # ------------------------------------------------------------------
@@ -632,6 +635,7 @@ class WorkbenchMixin:
             self.restoreState(state, LAYOUT_VERSION)
 
     def closeEvent(self, event):  # noqa: N802 (Qt override)
+        """Close the event."""
         if not os.environ.get("SHARC_GUI_NO_RESTORE"):
             s = QSettings("SHARC", "GUI")
             s.setValue("workbench/geometry", self.saveGeometry())
@@ -652,4 +656,3 @@ class WorkbenchMixin:
             tray.hide_to_tray()
             return
         super().closeEvent(event)
-

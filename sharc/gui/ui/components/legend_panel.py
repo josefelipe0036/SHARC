@@ -21,6 +21,7 @@ COL_W, BAR_W, BAR_H, PAD = 168, 18, 190, 14
 
 
 class LegendPanel(QWidget):
+    """Legend panel."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("LegendPanel")
@@ -29,6 +30,7 @@ class LegendPanel(QWidget):
 
     # ------------------------------------------------------------------ data
     def set_items(self, items: List[Dict[str, Any]]) -> None:
+        """Set the items."""
         self._items = [i for i in items if i.get("vmax") is not None and i.get("vmin") is not None]
         self.setMinimumSize(max(1, len(self._items)) * COL_W, BAR_H + 96)
         self.updateGeometry()
@@ -44,14 +46,17 @@ class LegendPanel(QWidget):
 
     @property
     def items(self) -> List[Dict[str, Any]]:
+        """Items."""
         return list(self._items)
 
     def sizeHint(self):  # noqa: N802
+        """Size hint."""
         from PySide6.QtCore import QSize
         return QSize(max(1, len(self._items)) * COL_W, BAR_H + 96)
 
     # ----------------------------------------------------------------- paint
     def paintEvent(self, _ev):  # noqa: N802
+        """Paint the event."""
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), QColor("#1B1D20"))                  # dark like the 3D HUD, independent of the theme

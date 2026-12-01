@@ -2,8 +2,8 @@ import copy
 import yaml
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, 
-    QLabel, QLineEdit, QComboBox, QPushButton, QTextEdit, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox,
+    QLabel, QLineEdit, QComboBox, QPushButton, QTextEdit,
     QFileDialog, QTabWidget, QStackedWidget, QCheckBox
 )
 from PySide6.QtCore import Qt, Slot
@@ -80,6 +80,7 @@ DEFAULT_MSS_DC_DATA = {
     ],
 }
 
+
 def _num_or_str(value):
     if value is None:
         return None
@@ -103,6 +104,7 @@ def _num_or_str(value):
     except Exception:
         return text
 
+
 def _deep_merge(base_dict, new_dict):
     for key, value in new_dict.items():
         if isinstance(value, dict) and isinstance(base_dict.get(key), dict):
@@ -111,6 +113,7 @@ def _deep_merge(base_dict, new_dict):
             base_dict[key] = value
     return base_dict
 
+
 def _yaml_dump_text(data):
     return yaml.safe_dump(
         data,
@@ -118,6 +121,7 @@ def _yaml_dump_text(data):
         default_flow_style=False,
         allow_unicode=True,
     ).strip()
+
 
 def _parse_yaml_dict(raw_text):
     text = str(raw_text or "").strip()
@@ -129,6 +133,7 @@ def _parse_yaml_dict(raw_text):
         return {}
     return data if isinstance(data, dict) else {}
 
+
 def _parse_yaml_list(raw_text):
     text = str(raw_text or "").strip()
     if not text:
@@ -138,6 +143,7 @@ def _parse_yaml_list(raw_text):
     except Exception:
         return []
     return data if isinstance(data, list) else []
+
 
 def _parse_line_list(raw_text):
     text = str(raw_text or "").strip()
@@ -150,6 +156,7 @@ def _parse_line_list(raw_text):
     if isinstance(data, list):
         return [str(item).strip() for item in data if str(item).strip()]
     return [line.strip() for line in text.splitlines() if line.strip()]
+
 
 def _parse_scalar_list(raw_text):
     text = str(raw_text or "").strip()
@@ -174,14 +181,15 @@ def _parse_scalar_list(raw_text):
 # =============================================================================
 
 class IMTTopologySection:
+    """Imttopology section."""
     def __init__(self, parent_layout, state_manager):
         self.state = state_manager
-        
+
         self.txt_countries = None
         self.txt_mss_dc_sat_countries = None
         self.txt_mss_dc_grid_countries = None
         self.txt_mss_dc_orbits = None
-        
+
         self.raster_widgets = []
         self.indexed_widgets = []
 
@@ -193,7 +201,7 @@ class IMTTopologySection:
 
         row_type = QHBoxLayout()
         row_type.addWidget(QLabel("type:"))
-        self.cb_topo_type = H.create_field(self.state.get("topo_type"), QComboBox, 
+        self.cb_topo_type = H.create_field(self.state.get("topo_type"), QComboBox,
             ["MACROCELL", "HOTSPOT", "SINGLE_BS", "Macro_countries", "INDOOR", "NTN", "MSS_DC"])
         row_type.addWidget(self.cb_topo_type)
         row_type.addStretch()
@@ -220,7 +228,7 @@ class IMTTopologySection:
             "NTN": self._build_ntn(),
             "MSS_DC": self._build_mss_dc()
         }
-        
+
         for name, widget in self.frames.items():
             self.stack.addWidget(widget)
 
@@ -231,13 +239,13 @@ class IMTTopologySection:
     def _build_countries(self):
         frm = QGroupBox("Topology – COUNTRIES")
         layout = QVBoxLayout(frm)
-        
+
         row_opts = QHBoxLayout()
         row_opts.addWidget(QLabel("raster_encoding"))
         self.cb_enc = H.create_field(self.state.get("topo_raster_enc"), QComboBox, ["uniform", "density", "indexed"])
         self.cb_enc.currentTextChanged.connect(self._toggle_raster_state)
         row_opts.addWidget(self.cb_enc)
-        
+
         row_opts.addWidget(QLabel("dist_type"))
         row_opts.addWidget(H.create_field(self.state.get("topo_dist_type"), QComboBox, ["Urban", "Suburban", "Rural"]))
         row_opts.addStretch()
@@ -376,7 +384,7 @@ class IMTTopologySection:
     def _build_mss_dc(self):
         frm = QGroupBox("Topology – MSS_DC")
         l = QVBoxLayout(frm)
-        
+
         grid = QGridLayout()
         H.add_grid_row(grid, 0, [
             ("name", H.create_field(self.state.get("mss_dc_name"))),
@@ -389,7 +397,7 @@ class IMTTopologySection:
         tab_sat = QWidget()
         tab_beam = QWidget()
         tab_orbits = QWidget()
-        
+
         self._build_mss_dc_satellite_tab(tab_sat)
         self._build_mss_dc_beam_tab(tab_beam)
         self._build_mss_dc_orbits_tab(tab_orbits)
@@ -398,7 +406,7 @@ class IMTTopologySection:
         tabs.addTab(tab_beam, "Beam Positioning")
         tabs.addTab(tab_orbits, "Orbits")
         l.addWidget(tabs)
-        
+
         initial_text = self.state.get("mss_dc_config").get().strip() or _yaml_dump_text(DEFAULT_MSS_DC_DATA)
         self.set_mss_dc_text(initial_text)
         return frm
@@ -418,7 +426,7 @@ class IMTTopologySection:
         ])
         l.addLayout(grid)
         self._add_file_row(l, "country_shapes_filename", self.state.get("mss_dc_sat_country_shapes_filename"), "Shapefile (*.shp)")
-        
+
         l.addWidget(QLabel("country_names (1/line)"))
         self.txt_mss_dc_sat_countries = QTextEdit()
         l.addWidget(self.txt_mss_dc_sat_countries)
@@ -426,14 +434,14 @@ class IMTTopologySection:
     def _build_mss_dc_beam_tab(self, parent):
         l = QVBoxLayout(parent)
         grid = QGridLayout()
-        
+
         H.add_grid_row(grid, 0, [
-            ("type", H.create_field(self.state.get("mss_dc_bp_type"), QComboBox, 
+            ("type", H.create_field(self.state.get("mss_dc_bp_type"), QComboBox,
                 ["ANGLE_FROM_SUBSATELLITE", "ANGLE_AND_DISTANCE_FROM_SUBSATELLITE", "SERVICE_GRID"])),
             ("", None), ("", None)
         ])
         l.addLayout(grid)
-        
+
         frame_theta = QGroupBox("angle_from_subsatellite_theta")
         l.addWidget(frame_theta)
         self._build_mss_dc_value_editor(frame_theta, "mss_dc_theta")
@@ -445,11 +453,11 @@ class IMTTopologySection:
         frame_distance = QGroupBox("distance_from_subsatellite")
         l.addWidget(frame_distance)
         self._build_mss_dc_value_editor(frame_distance, "mss_dc_distance")
-        
+
         frame_grid = QGroupBox("service_grid")
         l.addWidget(frame_grid)
         l_grid = QVBoxLayout(frame_grid)
-        
+
         flags_grid = QGridLayout()
         H.add_grid_row(flags_grid, 0, [
             ("transform_grid_randomly", H.create_field(self.state.get("mss_dc_sg_transform_grid_randomly"), QCheckBox)),
@@ -472,7 +480,7 @@ class IMTTopologySection:
             ("circle.radius_km", H.create_field(self.state.get("mss_dc_sg_excl_radius_km")))
         ])
         l_grid.addLayout(flags_grid)
-        
+
         self._add_file_row(l_grid, "country_shapes_filename", self.state.get("mss_dc_sg_country_shapes_filename"), "Shapefile (*.shp)")
         l_grid.addWidget(QLabel("country_names (1/line)"))
         self.txt_mss_dc_grid_countries = QTextEdit()
@@ -489,7 +497,7 @@ class IMTTopologySection:
             (max_label, H.create_field(self.state.get(f"{prefix}_dist_max"))),
             ("", None), ("", None)
         ])
-        
+
     def _build_mss_dc_orbits_tab(self, parent):
         l = QVBoxLayout(parent)
         l.addWidget(QLabel("Informe a lista de órbitas em YAML. Cada item segue ParametersOrbit."))
@@ -498,6 +506,7 @@ class IMTTopologySection:
 
     @Slot()
     def toggle_visibility(self, *args):
+        """Toggle the visibility."""
         current = self.cb_topo_type.currentText()
         if current in self.frames:
             self.stack.setCurrentWidget(self.frames[current])
@@ -509,10 +518,10 @@ class IMTTopologySection:
         enc = self.cb_enc.currentText().lower()
         is_uniform = (enc == "uniform")
         is_indexed = (enc == "indexed")
-        
+
         self.ent_raster.setEnabled(not is_uniform)
         self.btn_raster.setEnabled(not is_uniform)
-        
+
         for widget in self.raster_widgets:
             widget.setEnabled(not is_uniform)
         for widget in self.indexed_widgets:
@@ -522,37 +531,39 @@ class IMTTopologySection:
         row = QHBoxLayout()
         row.addWidget(QLabel(label))
         entry = QLineEdit(str(var.get()))
-        
+
         def pick():
             f, _ = QFileDialog.getOpenFileName(None, "Choose File", "", ext_filter)
             if f:
                 var.set(f)
                 entry.setText(f)
-                
+
         var.value_changed.connect(lambda v: entry.setText(str(v)))
         entry.textChanged.connect(lambda t: var.set(t))
-        
+
         btn = QPushButton("...")
         btn.clicked.connect(pick)
         btn.setFixedWidth(40)
-        
+
         row.addWidget(entry)
         row.addWidget(btn)
         layout.addLayout(row)
-        
+
         if return_widgets:
             return entry, btn
         return None
 
     def get_countries_text(self):
+        """Return the countries text."""
         if self.txt_countries:
             return self.txt_countries.toPlainText().strip()
         return ""
 
     def set_countries_text(self, text):
+        """Set the countries text."""
         if self.txt_countries:
             self.txt_countries.setPlainText(text)
-            
+
     def _set_text_widget(self, widget, text):
         if widget is None:
             return
@@ -571,6 +582,7 @@ class IMTTopologySection:
         return list(default_countries)
 
     def get_mss_dc_data(self):
+        """Return the mss dc data."""
         data = copy.deepcopy(DEFAULT_MSS_DC_DATA)
         fallback_countries = self._fallback_mss_dc_countries()
 
@@ -688,6 +700,7 @@ class IMTTopologySection:
         return data
 
     def set_mss_dc_data(self, data):
+        """Set the mss dc data."""
         merged = copy.deepcopy(DEFAULT_MSS_DC_DATA)
         if isinstance(data, dict):
             _deep_merge(merged, data)
@@ -775,10 +788,12 @@ class IMTTopologySection:
         self.state.get("mss_dc_config").set(_yaml_dump_text(self.get_mss_dc_data()))
 
     def get_mss_dc_text(self):
+        """Return the mss dc text."""
         text = _yaml_dump_text(self.get_mss_dc_data())
         self.state.get("mss_dc_config").set(text)
         return text
 
     def set_mss_dc_text(self, text):
+        """Set the mss dc text."""
         data = _parse_yaml_dict(text)
         self.set_mss_dc_data(data)

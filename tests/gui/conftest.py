@@ -45,6 +45,7 @@ def _gui_session():
 
 @pytest.fixture(scope="session")
 def win(_gui_session):
+    """Win."""
     return _gui_session[2]
 
 
@@ -80,6 +81,7 @@ _EXIT = {"code": 0}
 
 
 def pytest_sessionfinish(session, exitstatus):
+    """Pytest sessionfinish."""
     _EXIT["code"] = int(exitstatus)
 
 

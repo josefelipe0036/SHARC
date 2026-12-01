@@ -26,6 +26,7 @@ class UpdateError(Exception):
 
 @dataclass(frozen=True)
 class BuildInfo:
+    """Build info."""
     repo: str
     branch: str
     tag: str
@@ -35,11 +36,13 @@ class BuildInfo:
 
     @property
     def short_commit(self) -> str:
+        """Short commit."""
         return self.commit[:8]
 
 
 @dataclass
 class UpdateInfo:
+    """Update info."""
     current: BuildInfo
     latest_commit: str
     tag: str
@@ -54,6 +57,7 @@ class UpdateInfo:
 
     @property
     def short_commit(self) -> str:
+        """Short commit."""
         return self.latest_commit[:8]
 
 

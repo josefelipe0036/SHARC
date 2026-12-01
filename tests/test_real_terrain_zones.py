@@ -20,6 +20,7 @@ def _coast(cols_water=20, size=100):
 
 
 class ZonesTest(unittest.TestCase):
+    """Zones test."""
     def test_sea_coast_and_inland(self):
         """Large water is B, land within 50 km of it is A1, further land is A2."""
         z = zones_from_land_cover(_coast(), CELL, min_sea_km2=100.0)
@@ -43,6 +44,7 @@ class ZonesTest(unittest.TestCase):
         self.assertTrue((z == A2).all())
 
     def test_big_inland_water_body_is_b(self):
+        """Check that big inland water body is b."""
         land = np.full((200, 200), 10, dtype=np.uint8)
         land[50:150, 50:150] = 80                            # 10 000 km2 >= 7 800
         z = zones_from_land_cover(land, CELL)
@@ -51,6 +53,7 @@ class ZonesTest(unittest.TestCase):
         self.assertEqual(z[100, 155], A1)                    # 5 km from the shore
 
     def test_no_water_is_all_inland(self):
+        """Check that no water is all inland."""
         z = zones_from_land_cover(np.full((30, 30), 50, dtype=np.uint8), CELL)
         self.assertTrue((z == A2).all())
 

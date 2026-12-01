@@ -70,6 +70,7 @@ def _icon_pixmap(size: int) -> QPixmap:
 
 
 def app_icon() -> QIcon:
+    """App icon."""
     icon = QIcon()
     for sz in (16, 24, 32, 48, 64, 128, 256):
         icon.addPixmap(_icon_pixmap(sz))
@@ -316,6 +317,7 @@ def render_art(w: int, h: int, shade: QColor) -> QImage:
 
 
 def paint_cerrado_art(p: QPainter, rect: QRectF, shade: QColor) -> None:
+    """Paint the cerrado art."""
     w, h = int(rect.width()), int(rect.height())
     if w < 220 or h < 90:
         return

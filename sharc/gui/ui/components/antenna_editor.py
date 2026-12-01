@@ -67,6 +67,7 @@ class GainPlot(QChartView):
         self.series.attachAxis(self.ay)
 
     def set_curve(self, angles: np.ndarray, gains: np.ndarray, title: str = "") -> None:
+        """Set the curve."""
         self.series.replace([__import__("PySide6.QtCore", fromlist=["QPointF"]).QPointF(float(a), float(g))
                              for a, g in zip(angles, gains)])
         self.ax.setRange(float(angles.min()), float(angles.max()))
@@ -216,6 +217,7 @@ class AntennaEditor(QWidget):
 
     # --- YAML -----------------------------------------------------------
     def to_yaml(self) -> dict:
+        """Convert to yaml."""
         pattern = self.combo.currentText()
         spec = PATTERN_SPECS[pattern]
         out: dict = {"pattern": pattern}

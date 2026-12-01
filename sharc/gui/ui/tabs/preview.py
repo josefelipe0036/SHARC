@@ -46,6 +46,8 @@ from ui.tabs.assets.preview_tab.spectrum_widget import SpectrumWidget
 # ---------------------------------------------------------------------------
 # Preview Tab Principal
 # ---------------------------------------------------------------------------
+
+
 class PreviewTab(QWidget, Geometry3DMixin, SceneBuilderMixin, CesiumBridgeMixin):
     """
     Preview Tab — CesiumJS 3D Globe rendering engine.
@@ -145,7 +147,7 @@ class PreviewTab(QWidget, Geometry3DMixin, SceneBuilderMixin, CesiumBridgeMixin)
         self.app.var_auto_beamwidth.value_changed.connect(cb_auto_bw.setChecked)
         cb_auto_bw.toggled.connect(lambda v: (self.app.var_auto_beamwidth.set(v), self._draw_preview()))
         cb_auto_bw.setChecked(self.app.var_auto_beamwidth.get())
-        
+
         e_bw = QLineEdit()
         e_bw.setFixedWidth(50)
         self.app.var_beamwidth_deg.value_changed.connect(e_bw.setText)
@@ -272,6 +274,7 @@ class PreviewTab(QWidget, Geometry3DMixin, SceneBuilderMixin, CesiumBridgeMixin)
             self.txt_yaml.setPlainText(text)
 
     def refresh(self):
+        """Refresh."""
         self._update_yaml_preview()
         self._update_sim_summary()
         self._draw_preview()

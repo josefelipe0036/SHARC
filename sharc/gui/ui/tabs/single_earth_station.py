@@ -9,6 +9,7 @@ from ui.tabs.assets.ses_tab.ses_sections import (
 )
 from ui.tabs.assets.ses_tab.ses_persistence import SESPersistence
 
+
 class SingleEarthStationTab(QWidget):
     """
     Manages the 'Single Earth Station' (SES) configuration tab in PySide6.
@@ -39,7 +40,7 @@ class SingleEarthStationTab(QWidget):
         self.menu_files.addAction(qta.icon('mdi.content-save'), "Save SES Config", self.save_config)
         self.menu_files.addAction(qta.icon('mdi.folder-open'), "Load SES Config", self.load_config)
         self.btn_files.setMenu(self.menu_files)
-        
+
         toolbar_layout.addWidget(self.btn_files)
         toolbar_layout.addStretch()
         main_layout.addLayout(toolbar_layout)
@@ -99,13 +100,15 @@ class SingleEarthStationTab(QWidget):
             self.app.bs_height.value_changed.connect(_sync)
         if hasattr(self.app, 'ue_height'):
             self.app.ue_height.value_changed.connect(_sync)
-            
+
         _sync()
 
     def save_config(self):
+        """Save the config."""
         SESPersistence.save_to_file(self.app, parent_widget=self)
 
     def load_config(self):
+        """Load the config."""
         def on_load_complete():
             self._refresh_sections()
             if hasattr(self.app, 'se_height'):

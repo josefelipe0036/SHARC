@@ -39,6 +39,7 @@ def _prepare_environment():
 
 
 def main():
+    """Main."""
     multiprocessing.freeze_support()
     _prepare_environment()
     if len(sys.argv) >= 3 and sys.argv[1] == "-m":

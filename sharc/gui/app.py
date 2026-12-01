@@ -389,13 +389,13 @@ class SplashScreen(tk.Frame):
                     # Convert frame from BGR (OpenCV) to RGB (Pillow)
                     frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     image = Image.fromarray(frame_rgb)
-                    
+
                     # Resize to cover the splash screen window
                     image = image.resize((self.window_width, self.window_height), RESAMPLE_LANCZOS)
-                    
+
                     self._apply_frame(image)
                     self.update_idletasks()
-                    
+
                     # Schedule the next frame
                     self.after(frame_delay, play_video_frame)
 
@@ -531,10 +531,10 @@ def launch_main() -> int:
 
         # Starts the asynchronous sequence
         app.after(100, phase1)
-        
+
         # Start the main loop now! This avoids thread collisions from _render_worker
         app.mainloop()
-        
+
         logger.info("SHARC GUI closed normally.")
         return exit_code[0]
 

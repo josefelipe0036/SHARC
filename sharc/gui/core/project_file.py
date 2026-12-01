@@ -45,6 +45,7 @@ def _now() -> str:
 
 @dataclass
 class Project:
+    """Project."""
     name: str = "Untitled"
     scenario_yaml: str = ""
     gui_state: Dict[str, Any] = field(default_factory=dict)
@@ -156,6 +157,7 @@ def _migrate(manifest: Dict[str, Any], gui_state: Dict[str, Any]):
 
 
 def load(path: str) -> Project:
+    """Load."""
     members = _read_zip(path)
     if "manifest.json" not in members:
         raise ProjectError(f"{os.path.basename(path)} is not a SHARC project (no manifest).")

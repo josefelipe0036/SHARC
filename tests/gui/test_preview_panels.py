@@ -28,6 +28,7 @@ def _app():
 
 
 def test_link_panel_shows_every_budget_line_and_clears():
+    """Check that link panel shows every budget line and clears."""
     _app()
     from ui.components.preview_panels import LinkBudgetPanel
     panel = LinkBudgetPanel()
@@ -41,6 +42,7 @@ def test_link_panel_shows_every_budget_line_and_clears():
 
 
 def test_plots_panel_paints_with_and_without_data():
+    """Check that plots panel paints with and without data."""
     _app()
     from ui.components.preview_panels import PlotsPanel
     panel = PlotsPanel()
@@ -54,6 +56,7 @@ def test_plots_panel_paints_with_and_without_data():
 
 
 def test_workbench_docks_follow_the_bridge(win):
+    """Check that workbench docks follow the bridge."""
     bridge = win.tab_preview._cesium_embed.bridge
     bridge.link_selected.emit(json.dumps(LINK))
     assert win.dock_link.isVisible() and win.link_panel.link["bs"] == 12
@@ -67,6 +70,7 @@ SAT = {"altitude_km": 35786.0, "peak_gain_dbi": 30.0, "beamwidth_deg": 1.5, "gai
 
 
 def test_plots_panel_adds_a_satellite_column_and_judges_inr():
+    """Check that plots panel adds a satellite column and judges inr."""
     _app()
     from ui.components.preview_panels import PlotsPanel
     panel = PlotsPanel()
@@ -81,6 +85,7 @@ def test_plots_panel_adds_a_satellite_column_and_judges_inr():
 
 
 def test_satellite_summary_reaches_the_plots_dock(win):
+    """Check that satellite summary reaches the plots dock."""
     win.tab_preview._cesium_embed.bridge.satellite_changed.emit(json.dumps(SAT))
     assert win.plots_panel.sat["n_bs"] == 57
 
@@ -89,6 +94,7 @@ PNG_1X1 = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
 
 
 def test_screenshot_is_saved_in_a_known_folder_and_reported(win, tmp_path, monkeypatch):
+    """Check that screenshot is saved in a known folder and reported."""
     monkeypatch.setenv("SHARC_SCREENSHOT_DIR", str(tmp_path))
     bridge = win.tab_preview._cesium_embed.bridge
     seen = []
@@ -101,6 +107,7 @@ def test_screenshot_is_saved_in_a_known_folder_and_reported(win, tmp_path, monke
 
 
 def test_screenshot_name_cannot_escape_the_folder(win, tmp_path, monkeypatch):
+    """Check that screenshot name cannot escape the folder."""
     monkeypatch.setenv("SHARC_SCREENSHOT_DIR", str(tmp_path))
     path = win.tab_preview._cesium_embed.bridge.save_screenshot("../../evil", PNG_1X1)
     assert os.path.dirname(path) == str(tmp_path) and path.endswith(".png")

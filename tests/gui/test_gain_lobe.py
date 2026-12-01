@@ -35,6 +35,7 @@ def _parse_glb(blob):
 
 
 def test_scene_carries_a_lobe_with_the_engine_peak_gain(win):
+    """Check that scene carries a lobe with the engine peak gain."""
     scene = _scene(win)
     lobe = scene["lobe"]
     assert lobe and lobe["uri"].startswith("/models/lobe_") and lobe["uri"].endswith(".glb")
@@ -44,6 +45,7 @@ def test_scene_carries_a_lobe_with_the_engine_peak_gain(win):
 
 
 def test_lobe_glb_is_valid_and_served(win):
+    """Check that lobe glb is valid and served."""
     lobe = _scene(win)["lobe"]
     name = lobe["uri"].rsplit("/", 1)[-1].replace(".glb", "")
     doc = _parse_glb(model_factory.glb(name))
@@ -53,6 +55,7 @@ def test_lobe_glb_is_valid_and_served(win):
 
 
 def test_jet_scale_runs_blue_to_red():
+    """Check that jet scale runs blue to red."""
     lo, mid, hi = gain_lobe.jet(np.array([0.0, 0.5, 1.0]))
     assert lo[2] > lo[0] and lo[2] > lo[1]            # cold end is blue
     assert mid[1] > mid[0] and mid[1] > mid[2]        # middle is green
@@ -60,6 +63,7 @@ def test_jet_scale_runs_blue_to_red():
 
 
 def test_lobe_shape_main_beam_points_forward_and_down(win):
+    """Check that lobe shape main beam points forward and down."""
     es_scene = _scene(win)
     from core import engine_scene as eng
     es = eng.build_engine_scene(win.tab_preview._current_yaml())     # the cache keeps old entries in place on a hit
@@ -74,6 +78,7 @@ def test_lobe_shape_main_beam_points_forward_and_down(win):
 
 
 def test_lobe_model_geometry_is_closed_and_bounded(win):
+    """Check that lobe model geometry is closed and bounded."""
     _scene(win)
     from core import engine_scene as eng
     es = eng.build_engine_scene(win.tab_preview._current_yaml())     # the cache keeps old entries in place on a hit
@@ -86,11 +91,13 @@ def test_lobe_model_geometry_is_closed_and_bounded(win):
 
 
 def test_unknown_model_still_raises():
+    """Check that unknown model still raises."""
     with pytest.raises(KeyError):
         model_factory.glb("definitely_not_a_model")
 
 
 def test_victim_system_gets_a_lobe_from_the_engine_antenna(win):
+    """Check that victim system gets a lobe from the engine antenna."""
     win.tab_imt.state.get("topo_type").set("MACROCELL")
     scene = json.loads(win.tab_preview._cesium_scene_provider("SCENARIO"))
     system = scene.get("system")
@@ -103,6 +110,7 @@ def test_victim_system_gets_a_lobe_from_the_engine_antenna(win):
 
 
 def test_rear_lobe_is_flagged_for_the_taylor_pattern_only():
+    """Check that rear lobe is flagged for the taylor pattern only."""
     from types import SimpleNamespace
     from core.antenna_service import build_antenna
     taylor = build_antenna("ITU-R-S.1528-Taylor", {"frequency": 2170.0, "antenna_gain": 35.0, "l_r": 1.6, "l_t": 1.6})

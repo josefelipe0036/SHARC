@@ -43,7 +43,9 @@ try:
 except ImportError:
     gpd = None
 
+
 class Geometry3DMixin:
+    """Geometry3 dmixin."""
     def _compute_local_geometry(self, topo_type: str, data: Dict[str, Any]):
         xs, ys, azs = [], [], []
         hex_centers, hex_radius, draw_hex = [], 0.0, False
@@ -382,17 +384,17 @@ class Geometry3DMixin:
         e2 = _unit(np.cross(u, e1))
 
         pts = []
-        for phi in np.linspace(0, 2*np.pi, n):
-            d = math.cos(alpha)*u + math.sin(alpha) * \
-                (math.cos(phi)*e1 + math.sin(phi)*e2)
+        for phi in np.linspace(0, 2 * np.pi, n):
+            d = math.cos(alpha) * u + math.sin(alpha) * \
+                (math.cos(phi) * e1 + math.sin(phi) * e2)
 
             B = 2.0 * np.dot(S, d)
-            C = rs*rs - Re*Re
+            C = rs * rs - Re * Re
 
-            disc = B*B - 4*C
+            disc = B * B - 4 * C
             if disc >= 0:
                 t = (-B - math.sqrt(disc)) / 2.0
-                pts.append(S + t*d)
+                pts.append(S + t * d)
 
         if not pts:
             return None
@@ -620,4 +622,3 @@ class Geometry3DMixin:
         self.app._mc_bs_lons = bs_lons
         self.app._mc_cache_key = cache_key
         return bs_lats, bs_lons
-

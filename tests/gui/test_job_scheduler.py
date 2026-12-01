@@ -8,6 +8,7 @@ from core import job_scheduler as js
 
 @pytest.fixture()
 def sched():
+    """Sched."""
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     started, stopped = [], []
@@ -22,6 +23,7 @@ def _status(s, job, status, **extra):
 
 
 def test_runs_at_most_max_parallel_in_order(sched):
+    """Check that runs at most max parallel in order."""
     jobs = sched.submit(["a.yaml", "b.yaml", "c.yaml", "d.yaml"])
     assert sched.started == ["a.yaml", "b.yaml"]
     assert [j.status for j in jobs] == [js.RUNNING, js.RUNNING, js.QUEUED, js.QUEUED]
@@ -31,6 +33,7 @@ def test_runs_at_most_max_parallel_in_order(sched):
 
 
 def test_scheduled_job_waits_for_its_time(sched):
+    """Check that scheduled job waits for its time."""
     later = datetime.now() + timedelta(hours=1)
     (job,) = sched.submit(["x.yaml"], start_at=later)
     assert job.status == js.SCHEDULED and sched.started == []
@@ -39,6 +42,7 @@ def test_scheduled_job_waits_for_its_time(sched):
 
 
 def test_pause_blocks_new_jobs_and_resume_releases_them(sched):
+    """Check that pause blocks new jobs and resume releases them."""
     sched.pause(True)
     sched.submit(["a.yaml", "b.yaml"])
     assert sched.started == []
@@ -47,6 +51,7 @@ def test_pause_blocks_new_jobs_and_resume_releases_them(sched):
 
 
 def test_reorder_waiting_jobs(sched):
+    """Check that reorder waiting jobs."""
     sched.set_max_parallel(1)
     a, b, c = sched.submit(["a.yaml", "b.yaml", "c.yaml"])
     sched.move(c.id, -1)                                   # c before b
@@ -58,6 +63,7 @@ def test_reorder_waiting_jobs(sched):
 
 
 def test_stop_running_job_frees_slot_and_calls_runner(sched):
+    """Check that stop running job frees slot and calls runner."""
     sched.set_max_parallel(1)
     a, b = sched.submit(["a.yaml", "b.yaml"])
     sched.stop(a.id)
@@ -67,6 +73,7 @@ def test_stop_running_job_frees_slot_and_calls_runner(sched):
 
 
 def test_status_mapping_and_progress(sched):
+    """Check that status mapping and progress."""
     (job,) = sched.submit(["a.yaml"])
     _status(sched, job, "Running", pct="42.5%", snap="425/1000", eta="0:01:10")
     assert job.status == js.RUNNING and job.pct == 42.5 and job.snap == "425/1000" and job.eta == "0:01:10"
@@ -76,6 +83,7 @@ def test_status_mapping_and_progress(sched):
 
 
 def test_run_now_skips_the_wait(sched):
+    """Check that run now skips the wait."""
     sched.set_max_parallel(1)
     a, b = sched.submit(["a.yaml", "b.yaml"])
     sched.run_now(b.id)                                    # explicit override of the order/limit
@@ -83,6 +91,7 @@ def test_run_now_skips_the_wait(sched):
 
 
 def test_remove_and_clear_finished(sched):
+    """Check that remove and clear finished."""
     a, b = sched.submit(["a.yaml", "b.yaml"])
     _status(sched, a, "Completed")
     sched.clear_finished()

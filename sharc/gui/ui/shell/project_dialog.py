@@ -20,6 +20,7 @@ COLUMNS = ["Name", "System", "Topology", "Modified", "Path"]
 
 
 class ProjectDialog(QDialog):
+    """Project dialog."""
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
         self.win = window
@@ -85,6 +86,7 @@ class ProjectDialog(QDialog):
 
     # ----------------------------------------------------------------- list
     def refresh(self) -> None:
+        """Refresh."""
         items = self.service.recent()
         self.table.setRowCount(len(items))
         for r, item in enumerate(items):

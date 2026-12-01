@@ -19,6 +19,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Field:
+    """Field."""
     key: str            # nome do atributo no motor
     label: str          # nome legível
     unit: str = ""
@@ -28,6 +29,7 @@ class Field:
 
 @dataclass(frozen=True)
 class PatternSpec:
+    """Pattern spec."""
     name: str                      # valor de `pattern` no motor
     group: str                     # família (para a UI)
     attr: Optional[str]            # sub-bloco de ParametersAntenna ('' = gain direto)
@@ -98,10 +100,12 @@ PATTERN_SPECS: Dict[str, PatternSpec] = {p.name: p for p in _LIST}
 
 
 def pattern_names() -> List[str]:
+    """Pattern names."""
     return [p.name for p in _LIST]
 
 
 def defaults(pattern: str) -> Dict[str, float]:
+    """Defaults."""
     return {f.key: f.default for f in PATTERN_SPECS[pattern].fields if f.default is not None}
 
 
@@ -110,7 +114,7 @@ def build_antenna(pattern: str, values: Optional[Dict[str, Any]] = None):
     from sharc.antenna.antenna_factory import AntennaFactory
     from sharc.parameters.parameters_antenna import ParametersAntenna
 
-    spec = PATTERN_SPECS[pattern]
+    PATTERN_SPECS[pattern]  # unknown pattern -> KeyError, as before
     vals = {**defaults(pattern), **(values or {})}
     if pattern == "MODIFIED ITU-R S.465":
         # A fábrica do motor instancia AntennaS465 com estes parâmetros (erro conhecido);

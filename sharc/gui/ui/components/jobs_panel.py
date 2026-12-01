@@ -57,10 +57,12 @@ class ScheduleDialog(QDialog):
         lay.addWidget(box)
 
     def value(self) -> datetime:
+        """Value."""
         return self.edit.dateTime().toPython()
 
 
 class JobsPanel(QWidget):
+    """Jobs panel."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.sched: Optional[js.JobScheduler] = None
@@ -129,6 +131,7 @@ class JobsPanel(QWidget):
         return b
 
     def bind(self, scheduler: js.JobScheduler) -> None:
+        """Bind."""
         self.sched = scheduler
         self.spin.setValue(scheduler.max_parallel)
         scheduler.changed.connect(self.refresh)
@@ -193,6 +196,7 @@ class JobsPanel(QWidget):
 
     # ------------------------------------------------------------ refresh
     def refresh(self):
+        """Refresh."""
         if self.sched is None:
             return
         selected = set(self._selected_ids())

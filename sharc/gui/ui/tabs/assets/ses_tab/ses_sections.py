@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox,
     QLabel, QStackedWidget, QComboBox, QCheckBox, QLineEdit, QPushButton, QFileDialog
 )
 import os
@@ -21,8 +21,10 @@ def _hint(widget, placeholder, tip=""):
 
 
 class SESBasicSection:
+    """Sesbasic section."""
     @staticmethod
     def build(parent_layout, app):
+        """Build."""
         frm = QGroupBox("Basic Parameters")
         layout = QGridLayout(frm)
 
@@ -51,6 +53,7 @@ class SESBasicSection:
 
 
 class SESGeometrySection:
+    """Sesgeometry section."""
     def __init__(self, parent_layout, app):
         self.app = app
         self.frame = QGroupBox("Geometry")
@@ -58,7 +61,7 @@ class SESGeometrySection:
 
         self._build_location_ui()
         self._build_pointing_ui()
-        
+
         parent_layout.addWidget(self.frame)
 
     def _build_location_ui(self):
@@ -113,7 +116,7 @@ class SESGeometrySection:
         H.add_grid_row(l_ud, 0, [("min_dist_to_center [m]", H.create_field(self.app.se_loc_ud_min_dist_to_center)), ("max_dist_to_center [m]", H.create_field(self.app.se_loc_ud_max_dist_to_center)), ("", None)])
         self.loc_frames["UNIFORM_DIST"] = f_ud
         self.loc_stack.addWidget(f_ud)
-        
+
         self.empty_loc = QWidget()
         self.loc_stack.addWidget(self.empty_loc)
 
@@ -141,7 +144,7 @@ class SESGeometrySection:
 
     def _build_angle_col(self, parent, var_type, var_fixed, var_min, var_max):
         l = QVBoxLayout(parent)
-        
+
         row_type = QHBoxLayout()
         row_type.addWidget(QLabel("type"))
         row_type.addWidget(H.create_field(var_type, QComboBox, AZ_EL_TYPES))
@@ -154,7 +157,7 @@ class SESGeometrySection:
         # Fixed
         f_fix = QWidget()
         l_fix = QHBoxLayout(f_fix)
-        l_fix.setContentsMargins(0,0,0,0)
+        l_fix.setContentsMargins(0, 0, 0, 0)
         l_fix.addWidget(QLabel("fixed [deg]"))
         l_fix.addWidget(H.create_field(var_fixed))
         l_fix.addStretch()
@@ -164,7 +167,7 @@ class SESGeometrySection:
         # Uniform
         f_ud = QWidget()
         l_ud = QHBoxLayout(f_ud)
-        l_ud.setContentsMargins(0,0,0,0)
+        l_ud.setContentsMargins(0, 0, 0, 0)
         l_ud.addWidget(QLabel("min"))
         l_ud.addWidget(H.create_field(var_min))
         l_ud.addWidget(QLabel("max"))
@@ -176,7 +179,7 @@ class SESGeometrySection:
         hint = QLabel("(Automatic)")
         hint.setStyleSheet("color: #555;")
         stack.addWidget(hint)
-        
+
         empty = QWidget()
         stack.addWidget(empty)
         stack.setCurrentWidget(empty)
@@ -184,6 +187,7 @@ class SESGeometrySection:
         return frames, hint, stack
 
     def refresh_location(self, *args):
+        """Refresh the location."""
         t = str(self.app.se_loc_type.get() or "").strip()
         if t in self.loc_frames:
             self.loc_stack.setCurrentWidget(self.loc_frames[t])
@@ -191,6 +195,7 @@ class SESGeometrySection:
             self.loc_stack.setCurrentWidget(self.empty_loc)
 
     def refresh_az(self, *args):
+        """Refresh the az."""
         t = str(self.app.se_az_type.get() or "").strip()
         if t in self.az_frames:
             self.az_stack.setCurrentWidget(self.az_frames[t])
@@ -198,6 +203,7 @@ class SESGeometrySection:
             self.az_stack.setCurrentWidget(self.az_hint)
 
     def refresh_el(self, *args):
+        """Refresh the el."""
         t = str(self.app.se_el_type.get() or "").strip()
         if t in self.el_frames:
             self.el_stack.setCurrentWidget(self.el_frames[t])
@@ -205,6 +211,7 @@ class SESGeometrySection:
             self.el_stack.setCurrentWidget(self.el_hint)
 
     def refresh_all(self):
+        """Refresh the all."""
         self.refresh_location()
         self.refresh_az()
         self.refresh_el()
@@ -233,10 +240,12 @@ class SESAntennaSection:
         parent_layout.addWidget(self.frame)
 
     def refresh(self, *args):  # compatibilidade com o código antigo
+        """Refresh."""
         pass
 
 
 class SESChannelSection:
+    """Seschannel section."""
     def __init__(self, parent_layout, app):
         self.app = app
         self.frame = QGroupBox("Channel Model")
@@ -256,7 +265,7 @@ class SESChannelSection:
         H.add_grid_row(l_p452, 0, [("atmospheric_pressure [hPa]", H.create_field(app.p452_atmospheric_pressure)), ("air_temperature [K]", H.create_field(app.p452_air_temperature)), ("p_452 [%]", H.create_field(app.p452_percentage_p))])
         H.add_grid_row(l_p452, 1, [("N0", H.create_field(app.p452_N0)), ("delta_N", H.create_field(app.p452_delta_N)), ("polarization", H.create_field(app.p452_polarization, QComboBox, ["horizontal", "vertical"]))])
         H.add_grid_row(l_p452, 2, [("Dct [km]", H.create_field(app.p452_Dct)), ("Dcr [km]", H.create_field(app.p452_Dcr)), ("", None)])
-        
+
         # Read-only heights
         hte = H.create_field(app.p452_Hte)
         hte.setReadOnly(True)
@@ -266,7 +275,7 @@ class SESChannelSection:
 
         self.clutter_row = QWidget()
         l_clut = QHBoxLayout(self.clutter_row)
-        l_clut.setContentsMargins(0,0,0,0)
+        l_clut.setContentsMargins(0, 0, 0, 0)
         l_clut.addWidget(QLabel("clutter_type"))
         l_clut.addWidget(H.create_field(app.p452_clutter_type, QComboBox, ["one_end", "both_ends"]))
         l_clut.addStretch()
@@ -284,15 +293,17 @@ class SESChannelSection:
                     self.app.p452_profile_source, self.app.se_loc_type, self.app.se_channel_model):
             var.value_changed.connect(self.refresh_database_group)
         self.refresh_database_group()
-        
+
         parent_layout.addWidget(self.frame)
 
     def refresh(self, *args):
+        """Refresh."""
         is_p452 = str(self.app.se_channel_model.get() or "").strip() == "P452"
         self.p452_box.setVisible(is_p452)
         self.refresh_clutter()
 
     def refresh_clutter(self, *args):
+        """Refresh the clutter."""
         is_p452 = str(self.app.se_channel_model.get() or "").strip() == "P452"
         has_clutter = str(self.app.p452_clutter_loss.get()).lower() in ("true", "1")
         self.clutter_row.setVisible(is_p452 and has_clutter)
@@ -471,6 +482,7 @@ class SESChannelSection:
                 f"({la:.3f}, {lo:.3f}): download a larger region")
 
     def refresh_database_group(self, *args):
+        """Refresh the database group."""
         self._connect_database_vars()
         is_p452 = str(self.app.se_channel_model.get() or "").strip() == "P452"
         self.db_group.setVisible(is_p452)

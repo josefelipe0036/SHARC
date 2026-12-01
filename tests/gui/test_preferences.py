@@ -3,6 +3,7 @@ import pytest
 
 
 def test_settings_menu_has_real_entries(win):
+    """Check that settings menu has real entries."""
     labels = []
     for a in win.menuBar().actions():
         if a.text() == "Settings":
@@ -14,6 +15,7 @@ def test_settings_menu_has_real_entries(win):
 
 
 def test_preferences_dialog_pages_and_binding(win):
+    """Check that preferences dialog pages and binding."""
     from ui.shell.preferences import PreferencesDialog
     dlg = PreferencesDialog(win)
     titles = [dlg.nav.item(i).text() for i in range(dlg.nav.count())]
@@ -28,6 +30,7 @@ def test_preferences_dialog_pages_and_binding(win):
 
 
 def test_detail_options_reach_the_scene(win):
+    """Check that detail options reach the scene."""
     st = win.tab_terrain.state
     st.get("terr_quality").set("Ultra")
     st.get("terr_relief_res").set("High (129 x 129)")

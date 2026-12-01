@@ -19,6 +19,7 @@ from core.antenna_service import PATTERN_SPECS  # noqa: E402
 
 @pytest.mark.parametrize("pattern", list(PATTERN_SPECS))
 def test_gain_map_uses_selected_pattern(win, pattern):
+    """Check that gain map uses selected pattern."""
     editor = win.tab_victim.ant_section.editor
     editor.combo.setCurrentText(pattern)
     # Uma antena pequena (1 m) enxerga a Terra inteira dentro do lóbulo principal

@@ -4,8 +4,9 @@ from datetime import datetime
 import shlex
 
 from PySide6.QtWidgets import (
-    QWidget, QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, 
-    QMessageBox, QFileDialog, QScrollArea, QFrame, QLabel, QGroupBox, QGridLayout, QProgressBar
+    QWidget, QDialog, QVBoxLayout, QHBoxLayout, QTextEdit,
+    QMessageBox, QFileDialog, QScrollArea, QFrame, QLabel, QGroupBox, QGridLayout, QProgressBar,
+    QPushButton,
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QClipboard, QGuiApplication
@@ -25,6 +26,7 @@ from ui.components.remote_browser import RemoteBrowserMixin
 
 
 class RunnerTab(QWidget, RemoteBrowserMixin):
+    """Runner tab."""
 
     # =========================================================
     # Lifecycle
@@ -33,7 +35,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         super().__init__(parent_frame)
         self.app = app
         self.host_frame = self
-        
+
         # O runner_ui_builder.py espera tab.frame, vamos criar um QVBoxLayout no host_frame
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setContentsMargins(0, 0, 0, 0)
@@ -53,10 +55,10 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         self._schedule_layout = None
 
         self._build_ui()
-        
+
         # Adicionar o frame construído pelo runner_ui_builder ao layout desta aba
         self.main_layout.addWidget(self.frame)
-        
+
         self._install_manager_callbacks()
 
         # inicial
@@ -75,7 +77,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
             if hasattr(self, "frm_remote_paths"): self.frm_remote_paths.setVisible(True)
             if hasattr(self, "frm_browser"): self.frm_browser.setVisible(True)
             if hasattr(self, "frm_runs"): self.frm_runs.setVisible(True)
-            
+
             self._refresh_remote_summary()
             self._refresh_branches(auto=True)
             try:
@@ -93,9 +95,9 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
 
     def _apply_tree_layout_for_mode(self, mode: str):
         if mode == "LOCAL":
-            self.tree.setColumnWidth(5, 90) # branch
-            self.tree.setColumnWidth(6, 180) # location
-            self.tree.setColumnHidden(7, True) # host
+            self.tree.setColumnWidth(5, 90)  # branch
+            self.tree.setColumnWidth(6, 180)  # location
+            self.tree.setColumnHidden(7, True)  # host
         else:
             self.tree.setColumnWidth(5, 140)
             self.tree.setColumnWidth(6, 260)
@@ -106,8 +108,8 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
     # Manager callback wiring (TEE)
     # =========================================================
     def _install_manager_callbacks(self):
-        # In PySide6, callbacks from background threads must be routed through 
-        # a thread-safe mechanism like queue/Signals. main.py already does this 
+        # In PySide6, callbacks from background threads must be routed through
+        # a thread-safe mechanism like queue/Signals. main.py already does this
         # by initializing RunnerManager with `_safe_log` and `_safe_update_row`
         # which enqueue to `line_q`, and then calls the below UI methods safely.
         pass
@@ -132,14 +134,14 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         try:
             iid = data.get("iid")
             if not iid: return
-            
+
             existing_item = None
             for i in range(self.tree.topLevelItemCount()):
                 item = self.tree.topLevelItem(i)
                 if item.data(0, Qt.UserRole) == iid:
                     existing_item = item
                     break
-                    
+
             if not existing_item: return
 
             if "status" in data: existing_item.setText(1, data["status"])
@@ -153,7 +155,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
             job = self._jobs.get(iid, {})
             job.update({k: v for k, v in data.items() if k != "iid"})
             self._jobs[iid] = job
-            
+
             if getattr(self, '_schedule_win', None) and self._schedule_win.isVisible():
                 self._render_schedule_cards()
         except Exception:
@@ -318,7 +320,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
             if item.data(0, Qt.UserRole) == iid:
                 existing_item = item
                 break
-                
+
         if not existing_item:
             yaml_name = os.path.basename(remote_path) if remote_path else f"run_{run_uuid[:8]}.yaml"
             self._insert_job_row(
@@ -381,13 +383,13 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         win = QDialog(self)
         win.setWindowTitle(title)
         win.resize(900, 600)
-        
+
         layout = QVBoxLayout(win)
         txt = QTextEdit()
         txt.setObjectName("ConsoleLog")
         txt.setReadOnly(True)
         layout.addWidget(txt)
-        
+
         def _refresh():
             if not win.isVisible(): return
             try:
@@ -396,7 +398,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
                 out = f"Error: {e}"
             txt.setPlainText(out or "")
             QTimer.singleShot(3000, _refresh)
-            
+
         win.show()
         _refresh()
 
@@ -501,7 +503,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
                 self._scan_yaml_files()
             except Exception as e:
                 self._append_log(f"[SFTP] Upload failed: {e}")
-                QTimer.singleShot(0, lambda: QMessageBox.critical(self, "Upload YAMLs", str(e)))
+                QTimer.singleShot(0, lambda msg=str(e): QMessageBox.critical(self, "Upload YAMLs", msg))
 
         threading.Thread(target=_thread, daemon=True).start()
 
@@ -544,7 +546,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
                 self._scan_yaml_files()
             except Exception as e:
                 self._append_log(f"[SFTP] Upload failed: {e}")
-                QTimer.singleShot(0, lambda: QMessageBox.critical(self, "Upload YAML Folder", str(e)))
+                QTimer.singleShot(0, lambda msg=str(e): QMessageBox.critical(self, "Upload YAML Folder", msg))
 
         threading.Thread(target=_thread, daemon=True).start()
 
@@ -580,7 +582,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         self._schedule_win.resize(980, 680)
 
         main_layout = QVBoxLayout(self._schedule_win)
-        
+
         top = QHBoxLayout()
         lbl = QLabel("Simulation Schedule")
         lbl.setStyleSheet("font-family: 'Segoe UI'; font-size: 12pt; font-weight: bold;")
@@ -589,19 +591,19 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         btn_refresh = QPushButton("Refresh")
         btn_refresh.clicked.connect(self._refresh_schedule_window)
         top.addWidget(btn_refresh)
-        
+
         main_layout.addLayout(top)
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.NoFrame)
-        
+
         content = QWidget()
         self._schedule_layout = QGridLayout(content)
         scroll_area.setWidget(content)
-        
+
         main_layout.addWidget(scroll_area)
-        
+
         self._render_schedule_cards()
         self._schedule_win.show()
 
@@ -630,7 +632,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
 
         runs_map = getattr(self, "_runs_map", {}) or {}
         for disp, r in runs_map.items():
-            iid = f"run:{r.get('run_uuid','')}"
+            iid = f"run:{r.get('run_uuid', '')}"
             if any(j.get("iid") == iid for j in jobs):
                 continue
             final_status = r.get("final_status") or ("Running" if r.get("session_alive") else "Done")
@@ -653,7 +655,7 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
 
         def pct_value(v):
             try:
-                if isinstance(v, str): v = v.strip().replace('%','')
+                if isinstance(v, str): v = v.strip().replace('%', '')
                 return max(0.0, min(100.0, float(v)))
             except Exception:
                 return 0.0
@@ -662,26 +664,26 @@ class RunnerTab(QWidget, RemoteBrowserMixin):
         for index, job in enumerate(jobs):
             card = QGroupBox(job.get("yaml") or "Simulation")
             card_layout = QHBoxLayout(card)
-            
+
             p = pct_value(job.get("pct", 0))
             prog = QProgressBar()
             prog.setValue(int(p))
             prog.setFormat(f"{p:.1f}%")
             prog.setFixedSize(120, 20)
             card_layout.addWidget(prog)
-            
+
             info_layout = QVBoxLayout()
-            info_layout.addWidget(QLabel(f"<b>Status:</b> {job.get('status','--')}"))
-            info_layout.addWidget(QLabel(f"Snapshots: {job.get('snap','--')}"))
-            info_layout.addWidget(QLabel(f"ETA: {job.get('eta','--')}"))
-            info_layout.addWidget(QLabel(f"Host: {job.get('host','--')}"))
-            
-            lbl_loc = QLabel(f"Location: {job.get('location','--')}")
+            info_layout.addWidget(QLabel(f"<b>Status:</b> {job.get('status', '--')}"))
+            info_layout.addWidget(QLabel(f"Snapshots: {job.get('snap', '--')}"))
+            info_layout.addWidget(QLabel(f"ETA: {job.get('eta', '--')}"))
+            info_layout.addWidget(QLabel(f"Host: {job.get('host', '--')}"))
+
+            lbl_loc = QLabel(f"Location: {job.get('location', '--')}")
             lbl_loc.setWordWrap(True)
             info_layout.addWidget(lbl_loc)
-            
+
             card_layout.addLayout(info_layout)
-            
+
             r = index // cols
             c = index % cols
             layout.addWidget(card, r, c)

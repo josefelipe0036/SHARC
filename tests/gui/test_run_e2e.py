@@ -18,6 +18,7 @@ for _p in (_GUI, _REPO):
 
 @pytest.mark.slow
 def test_run_button_completes_simulation(tmp_path, monkeypatch, win):
+    """Check that run button completes simulation."""
     monkeypatch.setenv("SHARC_GUI_RUNS_DIR", str(tmp_path))
     from PySide6.QtWidgets import QApplication, QMessageBox
     app = QApplication.instance() or QApplication([])

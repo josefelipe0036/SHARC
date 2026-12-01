@@ -25,9 +25,11 @@ class FakeSettings:
         pass
 
     def setValue(self, k, v):
+        """Set the value."""
         FakeSettings.store[k] = v
 
     def value(self, k, default=None):
+        """Value."""
         return FakeSettings.store.get(k, default)
 
 
@@ -49,6 +51,7 @@ def _legend_texts(fig):
 
 
 def test_palette_names_match_the_colours_defined_in_the_3d_view():
+    """Check that palette names match the colours defined in the 3d view."""
     import matplotlib as mpl
     js = open(APP_JS, encoding="utf-8").read()
     block = js[js.index("const HEAT_STOPS = {"):js.index("const HEAT_RGB")]
@@ -60,12 +63,14 @@ def test_palette_names_match_the_colours_defined_in_the_3d_view():
 
 
 def test_defaults_keep_the_previous_look_and_send_no_manual_range():
+    """Check that defaults keep the previous look and send no manual range."""
     d = json.loads(HeatStyle().to_js())
     assert d["palette"] == "auto" and d["vmin"] is None and d["vmax"] is None
     assert d["bands"] == 0 and d["isolines"] is True and d["threshold"] == -6.0
 
 
 def test_sanitize_repairs_bad_values():
+    """Check that sanitize repairs bad values."""
     s = HeatStyle(palette="nope", opacity=7, bands=99, vmin=10, vmax=5, reverse="false", threshold_db="x").sanitized()
     assert s.palette == "auto" and s.opacity == 1.0 and s.bands == heat_style.MAX_BANDS
     assert s.vmax > s.vmin and s.reverse is False and s.threshold_db == -6.0
@@ -73,11 +78,13 @@ def test_sanitize_repairs_bad_values():
 
 
 def test_manual_range_and_threshold_off_are_sent_as_numbers_or_null():
+    """Check that manual range and threshold off are sent as numbers or null."""
     d = json.loads(HeatStyle(auto_range=False, vmin=-90, vmax=-30, threshold_on=False).to_js())
     assert (d["vmin"], d["vmax"], d["threshold"]) == (-90.0, -30.0, None)
 
 
 def test_settings_round_trip():
+    """Check that settings round trip."""
     FakeSettings.store.clear()
     HeatStyle(palette="turbo", reverse=True, auto_range=False, vmin=-80, vmax=-20, bands=8, isolines=False,
               threshold_on=False, threshold_db=-3).save(FakeSettings())
@@ -89,11 +96,13 @@ def test_settings_round_trip():
 
 
 def test_mpl_cmap_auto_follows_the_quantity_and_reverse_adds_suffix():
+    """Check that mpl cmap auto follows the quantity and reverse adds suffix."""
     assert HeatStyle().mpl_cmap("psd") == "viridis" and HeatStyle().mpl_cmap("inr") == "magma"
     assert HeatStyle(palette="plasma", reverse=True).mpl_cmap("inr") == "plasma_r"
 
 
 def test_figure_uses_palette_range_bands_and_threshold_of_the_style():
+    """Check that figure uses palette range bands and threshold of the style."""
     style = HeatStyle(palette="plasma", reverse=True, auto_range=False, vmin=-100, vmax=-40, bands=5)
     im = figure_export.heatmap_figure(_heat(), "psd", style=style).axes[0].images[0]
     assert im.cmap.name == "plasma_r" and im.cmap.N == 5
@@ -105,6 +114,7 @@ def test_figure_uses_palette_range_bands_and_threshold_of_the_style():
 
 
 def test_exported_files_follow_the_style(tmp_path):
+    """Check that exported files follow the style."""
     scene = {"imt": {"heat": _heat()}}
     paths = figure_export.export_figures(scene, str(tmp_path), dpi=80, formats=("png",),
                                          style=HeatStyle(palette="gray", bands=4))
@@ -112,6 +122,7 @@ def test_exported_files_follow_the_style(tmp_path):
 
 
 def test_view_panel_controls_save_the_style_and_push_it_to_the_3d_view(win, monkeypatch):
+    """Check that view panel controls save the style and push it to the 3d view."""
     from types import SimpleNamespace
 
     from PySide6 import QtCore

@@ -58,6 +58,7 @@ def bbox_around(lat: float, lon: float, radius_km: float) -> BBox:
 
 
 def expand_bbox(bbox: BBox, margin_km: float) -> BBox:
+    """Expand bbox."""
     w, s, e, n = bbox
     lat = (s + n) / 2.0
     dlat = margin_km / 111.32
@@ -66,6 +67,7 @@ def expand_bbox(bbox: BBox, margin_km: float) -> BBox:
 
 
 def region_key(bbox: BBox, resolution_m: float) -> str:
+    """Region key."""
     raw = json.dumps([round(v, 5) for v in bbox] + [round(float(resolution_m), 2)])
     return hashlib.sha1(raw.encode()).hexdigest()[:12]
 
@@ -81,10 +83,12 @@ class TerrainSet:
 
     @property
     def ready(self) -> bool:
+        """Ready."""
         return self.terrain.is_file() and self.clutter.is_file()
 
 
 def terrain_set(bbox: BBox, resolution_m: float) -> TerrainSet:
+    """Terrain set."""
     folder = cache_root() / region_key(bbox, resolution_m)
     return TerrainSet(folder, folder / "terrain.tif", folder / "clutter.tif", bbox, float(resolution_m))
 
@@ -101,6 +105,7 @@ class TerrainDownloadJob(QThread):
         self.bbox, self.resolution_m = bbox, float(resolution_m)
 
     def run(self):  # noqa: D401 (Qt override)
+        """Run."""
         ts = terrain_set(self.bbox, self.resolution_m)
         try:
             if ts.ready:
@@ -145,6 +150,7 @@ def read_raster(path: Path):
 
 
 def summarize(ts: TerrainSet) -> Dict[str, object]:
+    """Summarize."""
     elev, bounds = read_raster(ts.terrain)
     clut, _ = read_raster(ts.clutter)
     out: Dict[str, object] = {
@@ -193,6 +199,7 @@ def _save_png(rgba: np.ndarray, path: Path) -> None:
 
 def hillshade(elev: np.ndarray, cell_m: float, azimuth: float = 315.0, altitude: float = 40.0,
               exaggeration: float = 2.0) -> np.ndarray:
+    """Hillshade."""
     z = np.nan_to_num(elev, nan=float(np.nanmin(elev))) * exaggeration
     gy, gx = np.gradient(z, cell_m)
     slope = np.arctan(np.hypot(gx, gy))
@@ -246,6 +253,7 @@ def build_overlays(ts: TerrainSet) -> Dict[str, object]:
 
 
 def load_overlay_meta(ts: TerrainSet) -> Optional[Dict[str, object]]:
+    """Load the overlay meta."""
     f = ts.folder / "overlay.json"
     if not f.is_file():
         return None
@@ -256,4 +264,5 @@ def load_overlay_meta(ts: TerrainSet) -> Optional[Dict[str, object]]:
 
 
 def legend() -> List[Tuple[str, str]]:
+    """Legend."""
     return [(name, "#%02x%02x%02x" % rgb) for _c, (name, rgb) in WORLDCOVER.items()]

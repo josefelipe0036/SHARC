@@ -24,6 +24,7 @@ class RasSite:
     shielding_db: float = 0.0
 
     def with_(self, **changes) -> "RasSite":
+        """With."""
         return replace(self, **changes)
 
     def threshold_dbw(self, i_over_n_db: float = -6.0) -> float:

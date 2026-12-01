@@ -17,6 +17,7 @@ import numpy as np
 
 
 def roles(es) -> Dict[str, str]:
+    """Roles."""
     imt_interfered = bool(getattr(es.params.imt, "interfered_with", False))
     return {"imt": "victim" if imt_interfered else "interferer", "system": "interferer" if imt_interfered else "victim"}
 

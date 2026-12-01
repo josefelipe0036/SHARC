@@ -12,6 +12,7 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class Region:
+    """Region."""
     terrain: str                         # elevation raster [m], geographic degrees
     clutter: str = ""                    # land-cover raster ('' = no clutter heights)
     zones: str = ""                      # P.452 zones raster: 1 = A1 coastal, 2 = A2 inland, 3 = B sea ('' = all inland)

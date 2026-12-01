@@ -20,6 +20,7 @@ ENV = {**os.environ, "SHARC_GUI_NO_RESTORE": "1", "PYTHONPATH": REPO}
 
 
 def step(name, cmd, env=None, cwd=REPO):
+    """Step."""
     print(f"\n=== {name} ===", flush=True)
     r = subprocess.run(cmd, cwd=cwd, env=env or ENV, capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = (r.stdout or "") + (r.stderr or "")
@@ -27,6 +28,7 @@ def step(name, cmd, env=None, cwd=REPO):
 
 
 def main() -> int:
+    """Main."""
     out_dir = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="sharc_gui_tour_")
     failures = []
 

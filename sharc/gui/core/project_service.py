@@ -24,6 +24,7 @@ def _default_settings():
 
 
 class ProjectService:
+    """Project service."""
     def __init__(self, app, settings_factory: Callable[[], Any] = _default_settings):
         self.app = app
         self._settings = settings_factory
@@ -52,9 +53,11 @@ class ProjectService:
         return hashlib.md5(json.dumps(data, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
     def is_dirty(self) -> bool:
+        """Whether is dirty."""
         return self.fingerprint() != self._saved_fingerprint
 
     def title(self) -> str:
+        """Title."""
         return f"{self.name}{'*' if self.is_dirty() else ''}"
 
     # ---------------------------------------------------------------- actions
@@ -99,6 +102,7 @@ class ProjectService:
 
     # ---------------------------------------------------------------- recent
     def recent(self) -> List[Dict[str, Any]]:
+        """Recent."""
         raw = self._settings().value(RECENT_KEY, "[]")
         try:
             items = json.loads(raw) if isinstance(raw, str) else list(raw)
@@ -116,4 +120,5 @@ class ProjectService:
         self._store(items)
 
     def forget(self, path: str) -> None:
+        """Forget."""
         self._store([i for i in self.recent() if os.path.normcase(i["path"]) != os.path.normcase(os.path.abspath(path))])

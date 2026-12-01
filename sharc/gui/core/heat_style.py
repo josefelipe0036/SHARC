@@ -28,6 +28,7 @@ MAX_BANDS = 16
 
 @dataclass
 class HeatStyle:
+    """Heat style."""
     palette: str = AUTO
     reverse: bool = False
     auto_range: bool = True                 # False: use vmin / vmax for every map
@@ -71,11 +72,13 @@ class HeatStyle:
 
     # ------------------------------------------------------------- settings
     def save(self, settings) -> None:
+        """Save."""
         for k, v in asdict(self.sanitized()).items():
             settings.setValue(f"{SETTINGS_GROUP}/{k}", v)
 
     @classmethod
     def load(cls, settings) -> "HeatStyle":
+        """Load."""
         base = cls()
         kwargs: Dict[str, Any] = {}
         for f in fields(cls):
@@ -99,6 +102,7 @@ def _flag(v: Any) -> bool:
 
 
 def default_style() -> HeatStyle:
+    """Default style."""
     return HeatStyle()
 
 

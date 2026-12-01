@@ -19,6 +19,7 @@ Vec = Tuple[float, float, float]
 
 @dataclass
 class Material:
+    """Material."""
     color: Tuple[float, float, float, float]
     metallic: float = 0.2
     roughness: float = 0.6
@@ -28,6 +29,7 @@ class Material:
 
 @dataclass
 class Part:
+    """Part."""
     positions: np.ndarray            # (N, 3) float32
     normals: np.ndarray              # (N, 3) float32
     indices: np.ndarray              # (M,) uint32
@@ -37,14 +39,17 @@ class Part:
 
 @dataclass
 class Model:
+    """Model."""
     materials: List[Material] = field(default_factory=list)
     parts: List[Part] = field(default_factory=list)
 
     def material(self, *args, **kwargs) -> int:
+        """Material."""
         self.materials.append(Material(*args, **kwargs))
         return len(self.materials) - 1
 
     def add(self, mesh: Tuple[np.ndarray, np.ndarray, np.ndarray], material: int) -> None:
+        """Add."""
         self.parts.append(Part(*mesh, material))
 
 
@@ -60,6 +65,7 @@ def _rot(axis: str, deg: float) -> np.ndarray:
 
 
 def transform(mesh, rot: np.ndarray | None = None, move: Vec = (0, 0, 0)):
+    """Transform."""
     p, n, i = mesh
     if rot is not None:
         p, n = p @ rot.T, n @ rot.T
@@ -67,6 +73,7 @@ def transform(mesh, rot: np.ndarray | None = None, move: Vec = (0, 0, 0)):
 
 
 def box(size: Vec) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Box."""
     sx, sy, sz = (v / 2.0 for v in size)
     faces = [((1, 0, 0), [(sx, -sy, -sz), (sx, sy, -sz), (sx, sy, sz), (sx, -sy, sz)]),
              ((-1, 0, 0), [(-sx, -sy, sz), (-sx, sy, sz), (-sx, sy, -sz), (-sx, -sy, -sz)]),
@@ -142,6 +149,7 @@ def dish(radius: float, depth: float, rings: int = 10, segments: int = 36):
 
 # ----------------------------------------------------------------------------- GLB writer
 def to_glb(model: Model) -> bytes:
+    """Convert to glb."""
     buf = bytearray()
     views, accessors, prims = [], [], []
 

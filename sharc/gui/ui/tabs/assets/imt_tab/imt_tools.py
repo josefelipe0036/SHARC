@@ -1,8 +1,9 @@
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QFormLayout, 
+    QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QFormLayout,
     QLabel, QLineEdit, QComboBox, QCheckBox
 )
 from PySide6.QtCore import Qt
+
 
 class IMTUIHelper:
     """Helper class for standardized grid/form layouts in the IMT tab (PySide6)."""
@@ -14,13 +15,13 @@ class IMTUIHelper:
             sharc_var.value_changed.connect(lambda v: widget.setText(str(v)))
             widget.textChanged.connect(lambda t: sharc_var.set(t))
             widget.setText(str(sharc_var.get()))
-        
+
         elif isinstance(widget, QComboBox):
             widget.setEditable(True)
             sharc_var.value_changed.connect(lambda v: widget.setCurrentText(str(v)))
             widget.currentTextChanged.connect(lambda t: sharc_var.set(t))
             widget.setCurrentText(str(sharc_var.get()))
-            
+
         elif isinstance(widget, QCheckBox):
             sharc_var.value_changed.connect(lambda v: widget.setChecked(str(v).lower() in ("true", "1")))
             widget.toggled.connect(lambda c: sharc_var.set(c))
@@ -75,5 +76,6 @@ class IMTUIHelper:
 
     @staticmethod
     def add_range(form_layout, label_text, var1, var2):
+        """Add the range."""
         w = IMTUIHelper.pair_entries(var1, var2)
         form_layout.addRow(label_text, w)

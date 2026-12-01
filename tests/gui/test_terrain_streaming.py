@@ -21,12 +21,14 @@ needs_net = pytest.mark.skipif(not _online(), reason="needs internet (AWS Terrai
 
 @pytest.fixture()
 def tiles(tmp_path):
+    """Tiles."""
     from core import tile_service
     tile_service.set_cache_dir(tmp_path)
     return tile_service
 
 
 def test_tile_geometry_roundtrip(tiles):
+    """Check that tile geometry roundtrip."""
     x, y, px, py = tiles.lonlat_to_tile(-3.77, -38.55, 12)
     w, s, e, n = tiles.tile_lonlat_bounds(12, x, y)
     assert w <= -38.55 <= e and s <= -3.77 <= n
@@ -34,6 +36,7 @@ def test_tile_geometry_roundtrip(tiles):
 
 
 def test_procedural_models_are_valid_glb():
+    """Check that procedural models are valid glb."""
     from core import model_factory as mf
     for name in mf.MODELS:
         data = mf.glb(name)
@@ -46,6 +49,7 @@ def test_procedural_models_are_valid_glb():
 
 @needs_net
 def test_elevation_tile_has_real_relief(tiles):
+    """Check that elevation tile has real relief."""
     lat, lon = -3.77, -38.55
     x, y, _, _ = tiles.lonlat_to_tile(lat, lon, 10)
     dem = tiles.dem_tile(10, x, y)
@@ -58,6 +62,7 @@ def test_elevation_tile_has_real_relief(tiles):
 
 @needs_net
 def test_land_cover_distinguishes_city_and_sea(tiles):
+    """Check that land cover distinguishes city and sea."""
     from core import site_checks
     assert tiles.land_cover_at(-3.78, -38.54) == 50                      # built-up (Fortaleza)
     assert site_checks.sites_on_water([-3.78, -3.55], [-38.54, -38.40]) == [1]   # second point is the Atlantic
@@ -65,6 +70,7 @@ def test_land_cover_distinguishes_city_and_sea(tiles):
 
 @needs_net
 def test_tile_server_serves_png_and_float_tiles(tiles, win):
+    """Check that tile server serves png and float tiles."""
     from web.cesium_preview.local_server import CesiumSpikeServer
     srv = CesiumSpikeServer()
     port = srv.start()
@@ -81,6 +87,7 @@ def test_tile_server_serves_png_and_float_tiles(tiles, win):
 
 
 def test_terrain_tab_exposes_stream_settings(win):
+    """Check that terrain tab exposes stream settings."""
     info = win.tab_terrain.overlay_info()
     assert info["mode"] == "stream" and info["relief"] and info["clutter"] and info["hydro"]
     win.tab_terrain.state.get("terr_stream").set(False)
@@ -89,11 +96,13 @@ def test_terrain_tab_exposes_stream_settings(win):
 
 @needs_net
 def test_composite_scene_carries_terrain_block(win):
+    """Check that composite scene carries terrain block."""
     scene = json.loads(win.tab_preview._cesium_scene_provider("SCENARIO"))
     assert scene["terrain"]["mode"] == "stream"
 
 
 def test_placing_the_scenario_on_the_map_moves_the_reference(win):
+    """Check that placing the scenario on the map moves the reference."""
     st = win.tab_imt.state
     win.tab_database.state.get("db_enabled").set(False)
     win.tab_preview._on_center_picked(-3.7305, -38.5230)
@@ -104,6 +113,7 @@ def test_placing_the_scenario_on_the_map_moves_the_reference(win):
 
 
 def test_placing_is_refused_when_sites_come_from_the_database(win, tmp_path):
+    """Check that placing is refused when sites come from the database."""
     f = tmp_path / "db.csv"
     f.write_text("latitude,longitude,azimute,altura\n-3.77,-38.55,0,25\n-3.78,-38.56,120,25\n", encoding="utf-8")
     d = win.tab_database.state
@@ -126,6 +136,7 @@ def test_deep_zoom_elevation_is_smooth_and_seamless():
 
 
 def test_realistic_look_trees_and_photoreal_key(win):
+    """Check that realistic look trees and photoreal key."""
     st = win.tab_terrain.state
     try:
         st.get("terr_look").set("Realistic (satellite imagery)")
@@ -140,12 +151,14 @@ def test_realistic_look_trees_and_photoreal_key(win):
 
 
 def test_vegetation_trees_are_deterministic_and_avoid_buildings():
+    """Check that vegetation trees are deterministic and avoid buildings."""
     from core import buildings_service as bs
     assert bs._hash01(5, 9, 1) == bs._hash01(5, 9, 1)
     assert 0.0 <= bs._hash01(123456, 654321, 4) <= 1.0
 
 
 def test_city_modes_pass_token_and_mode(win):
+    """Check that city modes pass token and mode."""
     st = win.tab_terrain.state
     try:
         st.get("terr_ion_token").set(" tok ")

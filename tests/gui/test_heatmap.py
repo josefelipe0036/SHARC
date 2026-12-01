@@ -32,6 +32,7 @@ def _scene(win):
 
 
 def test_scene_carries_three_heat_maps_with_geo_bounds(win):
+    """Check that scene carries three heat maps with geo bounds."""
     heat = _scene(win)["heat"]
     assert heat and set(heat["maps"]) == {"psd", "power", "inr"}
     n = heat["n"]
@@ -42,6 +43,7 @@ def test_scene_carries_three_heat_maps_with_geo_bounds(win):
 
 
 def test_power_falls_with_distance_from_the_nearest_base_station(win):
+    """Check that power falls with distance from the nearest base station."""
     _scene(win)
     es = current_engine_scene(win)
     heat = heatmap.compute(es)
@@ -58,6 +60,7 @@ def test_power_falls_with_distance_from_the_nearest_base_station(win):
 
 
 def test_aggregate_is_never_below_the_strongest_single_station_psd(win):
+    """Check that aggregate is never below the strongest single station psd."""
     _scene(win)
     es = current_engine_scene(win)
     heat = heatmap.compute(es)
@@ -69,6 +72,7 @@ def test_aggregate_is_never_below_the_strongest_single_station_psd(win):
 
 
 def test_inr_is_psd_minus_noise_floor(win):
+    """Check that inr is psd minus noise floor."""
     _scene(win)
     es = current_engine_scene(win)
     heat = heatmap.compute(es)
@@ -80,6 +84,7 @@ def test_inr_is_psd_minus_noise_floor(win):
 
 
 def test_heat_map_lists_base_stations_for_figures(win):
+    """Check that heat map lists base stations for figures."""
     heat = _scene(win)["heat"]
     assert heat["n"] >= 100 and len(heat["bs_km"]) > 0
     assert all(len(p) == 2 for p in heat["bs_km"])
@@ -91,6 +96,7 @@ def _engine_scene(win):
 
 
 def test_free_space_loss_matches_the_engine_propagation_class(win):
+    """Check that free space loss matches the engine propagation class."""
     from core import gain_lobe
     from sharc.propagation.propagation_free_space import PropagationFreeSpace
     es = _engine_scene(win)
@@ -104,6 +110,7 @@ def test_free_space_loss_matches_the_engine_propagation_class(win):
 
 
 def test_sector_gain_matches_the_engine_antenna_toward_each_receiver(win):
+    """Check that sector gain matches the engine antenna toward each receiver."""
     import copy
     from core import gain_lobe
     es = _engine_scene(win)
@@ -128,6 +135,7 @@ def test_sector_gain_matches_the_engine_antenna_toward_each_receiver(win):
 
 
 def test_eirp_and_noise_budget_close_by_hand(win):
+    """Check that eirp and noise budget close by hand."""
     from core import gain_lobe
     es = _engine_scene(win)
     data = gain_lobe.sample_bs_gain(es)
@@ -139,6 +147,7 @@ def test_eirp_and_noise_budget_close_by_hand(win):
 
 
 def test_gui_downtilt_reaches_the_engine_and_changes_the_ground_map(win):
+    """Check that gui downtilt reaches the engine and changes the ground map."""
     st = win.tab_imt.state
     values = {}
     for tilt in ("0", "10"):

@@ -50,6 +50,7 @@ class DatabaseStateManager:
             self.vars[key] = SharcVar(value, bool if isinstance(value, bool) else str)
 
     def get(self, key: str) -> SharcVar:
+        """Return."""
         if key not in self.vars:
             self.vars[key] = SharcVar("")
         return self.vars[key]
@@ -219,6 +220,7 @@ class DatabaseTab(QWidget):
         st.get("topo_c_lon").set(round((w + e) / 2.0, 4))
 
     def refresh_info(self):
+        """Refresh the info."""
         path = str(self.state.get("db_file").get() or "").strip()
         if not path:
             self._info = {"ok": False, "message": "No database selected."}

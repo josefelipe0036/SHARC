@@ -12,6 +12,7 @@ _INT = {"evaluations"}
 
 
 def rows_to_csv(rows: Sequence[dict]) -> str:
+    """Rows to csv."""
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=COLUMNS, lineterminator="\n")
     writer.writeheader()
@@ -21,6 +22,7 @@ def rows_to_csv(rows: Sequence[dict]) -> str:
 
 
 def rows_from_csv(text: str) -> List[Dict[str, object]]:
+    """Rows from csv."""
     rows = []
     for raw in csv.DictReader(io.StringIO(text)):
         row: Dict[str, object] = {}

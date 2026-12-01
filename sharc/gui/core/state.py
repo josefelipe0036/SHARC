@@ -21,8 +21,10 @@ except ImportError:
 
 # --- GLOBAL PROJECT LOCATION FUNCTION ---
 
+
 @lru_cache(maxsize=1)
 def get_sharc_root() -> Path:
+    """Return the sharc root."""
     try:
         current_path = Path(__file__).resolve()
     except NameError:
@@ -78,9 +80,11 @@ class SharcVar(QObject):
             return ""
 
     def get(self):
+        """Return."""
         return self._value
 
     def set(self, value):
+        """Set."""
         new_val = self._convert(value)
         if self._value != new_val:
             self._value = new_val

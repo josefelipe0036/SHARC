@@ -108,21 +108,21 @@ class App(WorkbenchMixin, QMainWindow):
 
         # (key, label, class, icon, section)
         self.pages_config = [
-            ("general", "General Settings",   GeneralTab,            "mdi.tune-variant",        "configuration"),
-            ("imt",     "IMT System",         IMTTab,                "mdi.access-point-network","configuration"),
-            ("database", "Database",         DatabaseTab,           "mdi.database",            "configuration"),
-            ("terrain", "Terrain & Clutter", TerrainTab,           "mdi.terrain",             "configuration"),
-            ("victim",  "Space Station",      VictimTab,             "mdi.satellite-variant",   "configuration"),
-            ("station", "Earth Station",      SingleEarthStationTab, "mdi.satellite-uplink",    "configuration"),
-            ("preview", "Topology Preview",   PreviewTab,            "mdi.radar",               "operations"),
-            ("ssh",     "SSH Connection",     SSHTunnelTab,          "mdi.lan-connect",         "operations"),
-            ("runner",  "Execution Engine",   RunnerTab,             "mdi.console-line",        "operations"),
-            ("results", "Analysis & Results", ResultsTab,            "mdi.chart-bell-curve-cumulative", "operations"),
-            ("contour", "Protection Contour", ContourTab,          "mdi.radar",               "operations"),
+            ("general", "General Settings", GeneralTab, "mdi.tune-variant", "configuration"),
+            ("imt", "IMT System", IMTTab, "mdi.access-point-network", "configuration"),
+            ("database", "Database", DatabaseTab, "mdi.database", "configuration"),
+            ("terrain", "Terrain & Clutter", TerrainTab, "mdi.terrain", "configuration"),
+            ("victim", "Space Station", VictimTab, "mdi.satellite-variant", "configuration"),
+            ("station", "Earth Station", SingleEarthStationTab, "mdi.satellite-uplink", "configuration"),
+            ("preview", "Topology Preview", PreviewTab, "mdi.radar", "operations"),
+            ("ssh", "SSH Connection", SSHTunnelTab, "mdi.lan-connect", "operations"),
+            ("runner", "Execution Engine", RunnerTab, "mdi.console-line", "operations"),
+            ("results", "Analysis & Results", ResultsTab, "mdi.chart-bell-curve-cumulative", "operations"),
+            ("contour", "Protection Contour", ContourTab, "mdi.radar", "operations"),
         ]
         self._section_titles = {
             "configuration": "CONFIGURATION",
-            "operations":    "OPERATIONS",
+            "operations": "OPERATIONS",
         }
 
         # UX flags
@@ -140,9 +140,11 @@ class App(WorkbenchMixin, QMainWindow):
 
     @property
     def tk(self) -> dict:
+        """Tk."""
         return theme_tokens(getattr(self, "_current_theme", "graphite"))
 
     def initialize_ui(self):
+        """Initialize ui."""
         if self._ui_initialized:
             return
 
@@ -569,6 +571,7 @@ class App(WorkbenchMixin, QMainWindow):
         return True
 
     def new_project(self) -> bool:
+        """New project."""
         if not self._confirm_discard():
             return False
         self.projects.new_project()
@@ -577,11 +580,13 @@ class App(WorkbenchMixin, QMainWindow):
         return True
 
     def open_project_dialog(self) -> bool:
+        """Open the project dialog."""
         path, _ = QFileDialog.getOpenFileName(self, "Open SHARC project", self._project_folder(),
                                               "SHARC projects (*.sharc);;All files (*)")
         return bool(path) and self.open_project(path)
 
     def open_project(self, path: str) -> bool:
+        """Open the project."""
         from core.project_file import ProjectError
         if not self._confirm_discard():
             return False
@@ -603,11 +608,13 @@ class App(WorkbenchMixin, QMainWindow):
         return os.path.join(os.path.expanduser("~"), "Documents", "SHARC")
 
     def save_project(self) -> bool:
+        """Save the project."""
         if not self.projects.path:
             return self.save_project_as()
         return self._save_project_to(None)
 
     def save_project_as(self) -> bool:
+        """Save the project as."""
         start = os.path.join(self._project_folder(), f"{self.projects.name}.sharc")
         path, _ = QFileDialog.getSaveFileName(self, "Save SHARC project", start, "SHARC projects (*.sharc)")
         return bool(path) and self._save_project_to(path)
@@ -626,11 +633,13 @@ class App(WorkbenchMixin, QMainWindow):
         return True
 
     def show_project_manager(self):
+        """Show the project manager."""
         from ui.shell.project_dialog import ProjectDialog
         ProjectDialog(self).exec()
         self._refresh_project_title()
 
     def closeEvent(self, event):  # noqa: N802 (Qt override)
+        """Close the event."""
         tray = getattr(self, "tray", None)
         leaving = tray is None or not tray.available or tray._quitting      # minimizing to the tray is not leaving
         if leaving and not self._confirm_discard():
@@ -692,6 +701,7 @@ class App(WorkbenchMixin, QMainWindow):
             QMessageBox.critical(self, "Error", f"Failed to copy YAML:\n{e}")
 
     def save_yaml_dialog_multicombos(self):
+        """Save the yaml dialog multicombos."""
         path, _ = QFileDialog.getSaveFileName(
             self, "Save Snapshot", "snapshot.yaml", "YAML Files (*.yaml)"
         )
@@ -750,6 +760,7 @@ class App(WorkbenchMixin, QMainWindow):
             self.run_simulation(start_at=dlg.value())
 
     def stop_simulation(self):
+        """Stop the simulation."""
         from core.run_service import stop_run
         stop_run(self)
 
@@ -760,6 +771,7 @@ class App(WorkbenchMixin, QMainWindow):
             QMessageBox.critical(self, "Error", "General Tab not available.")
 
     def current_yaml_dict(self) -> dict:
+        """Current yaml dict."""
         return build_yaml_structure(self)
 
     # --- Worker Communication ---
@@ -901,7 +913,6 @@ class App(WorkbenchMixin, QMainWindow):
             print(f"HUD Update Error: {e}")
 
 
-
 def run():
     """Start the Qt application (also called by the frozen installer launcher)."""
     # Renderização consistente entre plataformas: o estilo Fusion
@@ -939,6 +950,7 @@ def run():
         box.show()
         window._startup_box = box
     sys.exit(app.exec())
+
 
 if __name__ == "__main__":
     run()

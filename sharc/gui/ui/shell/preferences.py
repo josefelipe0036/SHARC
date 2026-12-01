@@ -24,6 +24,7 @@ THEMES = {"Graphite (dark)": "graphite", "Light": "light"}
 
 
 def settings() -> QSettings:
+    """Settings."""
     return QSettings("SHARC", "GUI")
 
 
@@ -32,6 +33,7 @@ def _flag(value, default=True) -> bool:
 
 
 def folder_size(path: Path) -> int:
+    """Folder size."""
     total = 0
     for root, _dirs, files in os.walk(path):
         for f in files:
@@ -43,6 +45,7 @@ def folder_size(path: Path) -> int:
 
 
 def human(n: float) -> str:
+    """Human."""
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
             return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
@@ -51,6 +54,7 @@ def human(n: float) -> str:
 
 
 class PreferencesDialog(QDialog):
+    """Preferences dialog."""
     def __init__(self, win):
         super().__init__(win)
         self.win = win
@@ -254,6 +258,7 @@ class PreferencesDialog(QDialog):
 
 
 def open_preferences(win) -> None:
+    """Open the preferences."""
     PreferencesDialog(win).exec()
 
 

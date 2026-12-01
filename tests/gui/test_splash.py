@@ -3,6 +3,7 @@ import ui.shell.splash as sp
 
 
 def test_startup_checks_all_report(monkeypatch):
+    """Check that startup checks all report."""
     monkeypatch.setenv("SHARC_GUI_NO_SPLASH", "1")
     splash, report = sp.run_startup(None)
     assert splash is None
@@ -11,6 +12,7 @@ def test_startup_checks_all_report(monkeypatch):
 
 
 def test_a_failing_check_does_not_block(monkeypatch):
+    """Check that a failing check does not block."""
     monkeypatch.setenv("SHARC_GUI_NO_SPLASH", "1")
     monkeypatch.setattr(sp, "CHECKS", [("boom", lambda: 1 / 0), ("fine", lambda: (sp.OK, ""))])
     _, report = sp.run_startup(None)
@@ -19,6 +21,7 @@ def test_a_failing_check_does_not_block(monkeypatch):
 
 
 def test_splash_paints_dark_frame_and_logs_checks(qapp=None):
+    """Check that splash paints dark frame and logs checks."""
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     s = sp.StartupSplash()

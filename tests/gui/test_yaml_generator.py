@@ -37,6 +37,7 @@ def _load_in_engine(y, tmp_path):
 
 
 def test_every_offered_combination_is_accepted_by_the_engine(win, tmp_path):
+    """Check that every offered combination is accepted by the engine."""
     from core.yaml_builder import build_yaml_structure
     failures = []
     for system, topo, link in itertools.product(_systems(win), TOPOLOGIES, LINKS):
@@ -51,6 +52,7 @@ def test_every_offered_combination_is_accepted_by_the_engine(win, tmp_path):
 
 
 def test_parameter_sweep_generates_cartesian_product(win, tmp_path):
+    """Check that parameter sweep generates cartesian product."""
     from PySide6.QtWidgets import QTableWidgetItem
     win.var_system.set("SINGLE_SPACE_STATION")
     win.tab_imt.state.get("topo_type").set("MACROCELL")

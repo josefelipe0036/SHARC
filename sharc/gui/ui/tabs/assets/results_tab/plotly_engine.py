@@ -6,6 +6,7 @@ from plotly.subplots import make_subplots
 
 from config import RESULT_FIELDNAME_TO_PLOT_INFO
 
+
 class PlotlyPlotter:
     """
     Module responsible for generating figures using Plotly,
@@ -19,33 +20,33 @@ class PlotlyPlotter:
         self.rows = rows
         self.cols = cols
         self.max_axes = max_axes
-        
+
         # Mapping Plotly/Tkinter line styles to Plotly syntax
         self.dash_map = {
-            "-": "solid", 
+            "-": "solid",
             "--": "dash",
-            "-.": "dashdot", 
-            ":": "dot", 
+            "-.": "dashdot",
+            ":": "dot",
             "Auto": None
         }
-        
+
         self.color_map = {
-            "tab:blue": "#1f77b4", 
-            "tab:orange": "#ff7f0e", 
-            "tab:green": "#2ca02c", 
-            "tab:red": "#d62728", 
+            "tab:blue": "#1f77b4",
+            "tab:orange": "#ff7f0e",
+            "tab:green": "#2ca02c",
+            "tab:red": "#d62728",
             "tab:purple": "#9467bd",
-            "tab:brown": "#8c564b", 
-            "tab:pink": "#e377c2", 
-            "tab:gray": "#7f7f7f", 
-            "tab:olive": "#bcbd22", 
+            "tab:brown": "#8c564b",
+            "tab:pink": "#e377c2",
+            "tab:gray": "#7f7f7f",
+            "tab:olive": "#bcbd22",
             "tab:cyan": "#17becf"
         }
 
     def create_figure(self, data_getter_func, ecdf_func, plot_selected_only=False, selected_indices=None, progress_callback=None, is_preview=False, force_refresh=False):
         """
         Creates the Plotly figure.
-        
+
         Args:
             data_getter_func: Callback function to retrieve data.
             ecdf_func: Callback function to calculate ECDF.
@@ -82,7 +83,7 @@ class PlotlyPlotter:
             for dir_idx, folder in enumerate(self.res_dirs):
                 current_step += 1
                 now = time.time()
-                
+
                 # Report Progress via callback
                 if progress_callback and total_steps > 0 and (now - last_progress_time > 0.1):
                     pct = (current_step / total_steps) * 80.0
@@ -98,13 +99,13 @@ class PlotlyPlotter:
                 if data is None or len(data) == 0:
                     continue
 
-                # ECDF Limit 
+                # ECDF Limit
                 limit_points = 2000 if is_preview else 0
                 x, y = ecdf_func(data, ccdf=(cfg["mode"] == "CCDF"), downsample_to=limit_points)
 
                 x = x + cfg.get("x_shift", 0.0)
-                
-                # Math filters 
+
+                # Math filters
                 if cfg["x_log"]:
                     mask = x > 0
                     x, y = x[mask], y[mask]
@@ -128,7 +129,7 @@ class PlotlyPlotter:
                 ls_val = style.get("linestyle", "Auto")
                 if ls_val in self.dash_map and self.dash_map[ls_val]:
                     line_props["dash"] = self.dash_map[ls_val]
-                
+
                 c_val = style.get("color", "Auto")
                 if c_val != "Auto":
                     line_props["color"] = self.color_map.get(c_val, c_val)
@@ -163,7 +164,7 @@ class PlotlyPlotter:
             ylab = cfg.get("y_label") or f"Prob ({cfg['mode']})"
             xaxis_params = dict(title_text=xlab, type="log" if cfg["x_log"] else "linear", showgrid=True)
             yaxis_params = dict(title_text=ylab, type="log" if cfg["y_log"] else "linear", showgrid=True)
-            
+
             # --- X Params Config ---
             try:
                 xmin = float(cfg.get("x_min", ""))
@@ -176,7 +177,7 @@ class PlotlyPlotter:
                     xaxis_params["range"] = [xmin, xmax]
             except ValueError:
                 pass
-            
+
             # --- Y Params Config ---
             try:
                 ymin = float(cfg.get("y_min", ""))
@@ -214,6 +215,6 @@ class PlotlyPlotter:
             fig.update_xaxes(xaxis_params, row=r, col=c)
             fig.update_yaxes(yaxis_params, row=r, col=c)
 
-        fig.update_layout(template="plotly_white", margin=dict(l=50, r=20, t=50, b=50), 
+        fig.update_layout(template="plotly_white", margin=dict(l=50, r=20, t=50, b=50),
                           legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
         return fig

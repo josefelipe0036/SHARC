@@ -19,6 +19,7 @@ for p in (GUI_DIR, REPO_ROOT):
 
 
 def main() -> int:
+    """Main."""
     if len(sys.argv) < 2:
         print(__doc__)
         return 1

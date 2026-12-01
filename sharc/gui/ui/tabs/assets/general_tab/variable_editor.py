@@ -3,8 +3,8 @@ import ast
 import csv
 from pathlib import Path
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, 
-    QLabel, QLineEdit, QPushButton, QRadioButton, QScrollArea, 
+    QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox,
+    QLabel, QLineEdit, QPushButton, QRadioButton, QScrollArea,
     QWidget, QFileDialog, QMessageBox, QButtonGroup, QFrame
 )
 from PySide6.QtCore import Qt, Slot
@@ -54,7 +54,7 @@ class VariableEditor(QDialog):
         top_frame = QWidget()
         top_layout = QVBoxLayout(top_frame)
         top_layout.setContentsMargins(0, 0, 0, 0)
-        
+
         # Row 1: Name
         r1_layout = QHBoxLayout()
         r1_layout.addWidget(QLabel("Variable Name:"))
@@ -69,21 +69,21 @@ class VariableEditor(QDialog):
         # Row 2: Type Selection (Mode)
         r2_group = QGroupBox("Variable Type / Validation Mode")
         r2_layout = QHBoxLayout(r2_group)
-        
+
         self.mode_group = QButtonGroup(self)
         self.rb_value = QRadioButton("Logical Value (Numeric Check)")
         self.rb_file = QRadioButton("File Path (Existence Check)")
-        
+
         self.mode_group.addButton(self.rb_value, 0)
         self.mode_group.addButton(self.rb_file, 1)
-        
+
         if initial_mode == "FILE":
             self.rb_file.setChecked(True)
         else:
             self.rb_value.setChecked(True)
-            
+
         self.mode_group.buttonClicked.connect(self._toggle_mode_ui)
-        
+
         r2_layout.addWidget(self.rb_value)
         r2_layout.addWidget(self.rb_file)
         r2_layout.addStretch()
@@ -94,52 +94,52 @@ class VariableEditor(QDialog):
         # --- Scrollable List Area ---
         list_group = QGroupBox("Mapping (Tag -> Value)")
         list_layout = QVBoxLayout(list_group)
-        
+
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
         self.scroll_widget = QWidget()
         self.scroll_layout = QGridLayout(self.scroll_widget)
         self.scroll_layout.setAlignment(Qt.AlignTop)
-        
+
         # Headers
         self.lbl_col_tag = QLabel("Tag (Key)")
         self.lbl_col_val = QLabel("Value")
         self.scroll_layout.addWidget(self.lbl_col_tag, 0, 0)
         self.scroll_layout.addWidget(self.lbl_col_val, 0, 1)
-        
+
         self.scroll_area.setWidget(self.scroll_widget)
         list_layout.addWidget(self.scroll_area)
-        
-        main_layout.addWidget(list_group, 1) # Expandible
+
+        main_layout.addWidget(list_group, 1)  # Expandible
 
         # --- Action Buttons ---
         actions_layout = QHBoxLayout()
-        
+
         btn_add = QPushButton("+ Add Row")
         btn_add.clicked.connect(lambda: self._add_row_ui("", ""))
         btn_remove = QPushButton("- Remove Last")
         btn_remove.clicked.connect(self._remove_last_row)
-        
+
         actions_layout.addWidget(btn_add)
         actions_layout.addWidget(btn_remove)
-        
+
         line = QFrame()
         line.setFrameShape(QFrame.VLine)
         line.setFrameShadow(QFrame.Sunken)
         actions_layout.addWidget(line)
-        
+
         btn_bulk = QPushButton("Import Files...")
         btn_bulk.clicked.connect(self._pick_files_bulk)
         btn_import = QPushButton("Import CSV")
         btn_import.clicked.connect(self._import_csv)
         btn_export = QPushButton("Export CSV")
         btn_export.clicked.connect(self._export_csv)
-        
+
         actions_layout.addWidget(btn_bulk)
         actions_layout.addWidget(btn_import)
         actions_layout.addWidget(btn_export)
         actions_layout.addStretch()
-        
+
         main_layout.addLayout(actions_layout)
 
         # --- Auto-Generation Section ---
@@ -151,21 +151,21 @@ class VariableEditor(QDialog):
         btn_ok.clicked.connect(self._on_ok)
         btn_cancel = QPushButton("Cancel")
         btn_cancel.clicked.connect(self.reject)
-        
+
         lbl_legend = QLabel("* Red text indicates invalid value/path")
         lbl_legend.setStyleSheet("color: red; font-size: 11px;")
-        
+
         btns_layout.addWidget(btn_ok)
         btns_layout.addWidget(btn_cancel)
         btns_layout.addStretch()
         btns_layout.addWidget(lbl_legend)
-        
+
         main_layout.addLayout(btns_layout)
 
     def _build_auto_gen_ui(self, main_layout):
         self.frm_auto = QGroupBox("Generate Values Automatically (Numeric)")
         auto_layout = QVBoxLayout(self.frm_auto)
-        
+
         row_mode = QHBoxLayout()
         self.gen_group = QButtonGroup(self)
         self.rb_step = QRadioButton("Start/End/Step")
@@ -174,46 +174,46 @@ class VariableEditor(QDialog):
         self.gen_group.addButton(self.rb_step, 0)
         self.gen_group.addButton(self.rb_npts, 1)
         self.gen_group.buttonClicked.connect(self._update_gen_labels)
-        
+
         row_mode.addWidget(self.rb_step)
         row_mode.addWidget(self.rb_npts)
         row_mode.addStretch()
         auto_layout.addLayout(row_mode)
-        
+
         row_params = QHBoxLayout()
         row_params.addWidget(QLabel("Start:"))
         self.e_start = QLineEdit()
         self.e_start.setFixedWidth(80)
         row_params.addWidget(self.e_start)
-        
+
         row_params.addWidget(QLabel("End:"))
         self.e_end = QLineEdit()
         self.e_end.setFixedWidth(80)
         row_params.addWidget(self.e_end)
-        
+
         self.lbl_param = QLabel("Step:")
         row_params.addWidget(self.lbl_param)
         self.e_param = QLineEdit()
         self.e_param.setFixedWidth(80)
         row_params.addWidget(self.e_param)
-        
+
         row_params.addWidget(QLabel("Base Tag:"))
         self.e_tagbase = QLineEdit("V")
         self.e_tagbase.setFixedWidth(80)
         row_params.addWidget(self.e_tagbase)
-        
+
         row_params.addStretch()
         btn_gen = QPushButton("Generate and Replace")
         btn_gen.clicked.connect(self._generate_values)
         row_params.addWidget(btn_gen)
-        
+
         auto_layout.addLayout(row_params)
         main_layout.addWidget(self.frm_auto)
 
     @Slot()
     def _toggle_mode_ui(self):
         is_file = self.rb_file.isChecked()
-        
+
         if is_file:
             self.lbl_col_val.setText("File Path (Must exist)")
             self.frm_auto.hide()
@@ -226,23 +226,23 @@ class VariableEditor(QDialog):
             self._validate_entry(e_val)
 
     def _add_row_ui(self, t="", v=""):
-        row_idx = len(self.rows) + 1 # +1 accounts for header
+        row_idx = len(self.rows) + 1  # +1 accounts for header
 
         e1 = QLineEdit(str(t))
         e2 = QLineEdit(str(v))
-        
+
         e2.textChanged.connect(lambda text, entry=e2: self._validate_entry(entry))
-        
+
         btn_browse = QPushButton("...")
         btn_browse.setFixedWidth(30)
         btn_browse.clicked.connect(lambda _, entry=e2: self._browse_single_file(entry))
-        
+
         self.scroll_layout.addWidget(e1, row_idx, 0)
         self.scroll_layout.addWidget(e2, row_idx, 1)
         self.scroll_layout.addWidget(btn_browse, row_idx, 2)
-        
+
         btn_browse.setVisible(self.rb_file.isChecked())
-        
+
         self.rows.append((e1, e2, btn_browse))
         self._validate_entry(e2)
 
@@ -276,7 +276,7 @@ class VariableEditor(QDialog):
 
     def _pick_files_bulk(self):
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Select Parameter Files", "", 
+            self, "Select Parameter Files", "",
             "Parameter Files (*.json *.yaml *.yml);;All Files (*.*)"
         )
         if not files:

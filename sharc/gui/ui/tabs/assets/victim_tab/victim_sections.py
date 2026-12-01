@@ -1,13 +1,16 @@
 from PySide6.QtWidgets import (
-    QGroupBox, QGridLayout, QVBoxLayout, QHBoxLayout, 
+    QGroupBox, QGridLayout, QVBoxLayout, QHBoxLayout,
     QLabel, QComboBox, QCheckBox, QStackedWidget, QWidget
 )
 
 from ui.tabs.assets.imt_tab.imt_tools import IMTUIHelper as H
 
+
 class VictimBasicSection:
+    """Victim basic section."""
     @staticmethod
     def build(parent_layout, state):
+        """Build."""
         frm = QGroupBox("Basic Parameters")
         layout = QGridLayout(frm)
 
@@ -30,8 +33,10 @@ class VictimBasicSection:
 
 
 class VictimP619Section:
+    """Victim P619 section."""
     @staticmethod
     def build(parent_layout, state):
+        """Build."""
         # ITU-R P.619 models propagation loss accounting for atmospheric gases and clutter.
         frm = QGroupBox("P619 Parameters")
         layout = QGridLayout(frm)
@@ -45,8 +50,10 @@ class VictimP619Section:
 
 
 class VictimGeometrySection:
+    """Victim geometry section."""
     @staticmethod
     def build(parent_layout, state):
+        """Build."""
         wrap = QGroupBox("Geometry – Classes")
         wrap_layout = QVBoxLayout(wrap)
 

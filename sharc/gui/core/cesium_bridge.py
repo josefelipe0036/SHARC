@@ -290,7 +290,7 @@ class CesiumBridgeMixin:
 
         z0 = float(local.bs_height_m)
         engine = getattr(self, "_current_engine", None)
-        if engine is not None and engine.system is not None                 and str(engine.params.general.system).upper() == "SINGLE_EARTH_STATION":
+        if engine is not None and engine.system is not None and str(engine.params.general.system).upper() == "SINGLE_EARTH_STATION":
             g = engine.system.geom       # posição e apontamento reais do motor
             x0, y0, z0 = float(g.x_global[0]), float(g.y_global[0]), float(g.z_global[0])
             azimuth_deg = float(g.pointn_azim_global[0])
@@ -460,7 +460,7 @@ class CesiumBridgeMixin:
         except EngineSceneError as exc:
             return {"error": f"invalid parameters for the simulator: {exc}", "topology_type": topo_type}
         apply_to_local(local, engine)
-        if topo_type in ("MACROCELL", "HOTSPOT", "SINGLE_BS", "SINGLE_BASE_STATION")                 and str(engine.params.imt.topology.type).upper() == ("SINGLE_BS" if topo_type.startswith("SINGLE") else topo_type):
+        if topo_type in ("MACROCELL", "HOTSPOT", "SINGLE_BS", "SINGLE_BASE_STATION") and str(engine.params.imt.topology.type).upper() == ("SINGLE_BS" if topo_type.startswith("SINGLE") else topo_type):
             return hex_sector_scene(topo_type, engine)
 
         if topo_type == "INDOOR" and local.indoor_topo is not None:

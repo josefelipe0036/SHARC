@@ -3,7 +3,6 @@ import copy
 import yaml
 
 
-
 def _station_antenna_block(app_state, g_sta) -> dict:
     """Bloco `antenna` da estação terrena (editor guiado pelo motor, se existir)."""
     try:

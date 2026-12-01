@@ -9,7 +9,9 @@ from datetime import datetime
 from PySide6.QtWidgets import QMessageBox, QTreeWidgetItem
 from PySide6.QtCore import Qt
 
+
 def scan_yaml_files(tab) -> None:
+    """Scan the yaml files."""
     try:
         tab.tree.clear()
     except Exception:
@@ -66,6 +68,7 @@ def scan_yaml_files(tab) -> None:
 
 
 def insert_job_row(tab, iid: str, yaml_name: str, status: str, snap: str, pct: str, eta: str, branch: str, location: str, host: str) -> None:
+    """Insert job row."""
     tab._jobs[iid] = {
         "yaml": yaml_name,
         "status": status,
@@ -102,6 +105,7 @@ def insert_job_row(tab, iid: str, yaml_name: str, status: str, snap: str, pct: s
 
 
 def run_selected(tab) -> None:
+    """Run the selected."""
     if not tab.manager:
         QMessageBox.critical(tab.frame, "Runner", "runner_manager not found.")
         return
@@ -123,11 +127,11 @@ def run_selected(tab) -> None:
     for item in sel_items:
         iid = item.data(0, Qt.UserRole)
         branch = global_branch or item.text(5)
-        
+
         item.setText(1, "Queued")
         item.setText(5, branch)
         item.setText(7, host)
-        
+
         job = tab._jobs.get(iid, {})
         job.update({
             "status": "Queued",
@@ -143,12 +147,13 @@ def run_selected(tab) -> None:
 
 
 def stop_selected(tab) -> None:
+    """Stop the selected."""
     if not tab.manager:
         return
     sel_items = tab.tree.selectedItems()
     if not sel_items:
         return
-    
+
     files = [item.data(0, Qt.UserRole) for item in sel_items]
     tab._append_log(f"[STOP] Stopping {len(files)} process(es)...")
     tab.manager.stop_simulations(files)

@@ -3,14 +3,16 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QGuiApplication
 import os, shlex, threading
 
+
 class RemoteBrowserMixin:
     """
     Mixin para Browse Remoto do SSH adaptado para PySide6.
     """
+
     def _remote_browse_refresh(self):
         if not self.manager or not getattr(self.manager, "ssh_connected", False):
             return
-            
+
         path = (self.var_remote_browse_dir.get() or "~").strip() or "~"
 
         def _thread():
@@ -44,7 +46,7 @@ class RemoteBrowserMixin:
                     size = str(it.get("size", ""))
                     mtime = str(it.get("mtime", ""))
                     full_path = it.get("full_path") or (path.rstrip("/") + "/" + name)
-                    
+
                     tw_item = QTreeWidgetItem([name, typ, size, mtime])
                     tw_item.setData(0, Qt.UserRole, full_path)
                     self.tree_remote.addTopLevelItem(tw_item)
@@ -108,7 +110,7 @@ class RemoteBrowserMixin:
         full_path = items[0].data(0, Qt.UserRole)
         typ = items[0].text(1)
         if typ == "dir": return
-        
+
         base_dir = (self.var_remote_project_dir.get() or "").strip() if hasattr(self, "var_remote_project_dir") else ""
         rel = full_path
         if base_dir and full_path.startswith(base_dir.rstrip("/") + "/"):

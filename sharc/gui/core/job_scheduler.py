@@ -32,6 +32,7 @@ _ids = itertools.count(1)
 
 @dataclass
 class Job:
+    """Job."""
     path: str
     name: str
     id: int = 0
@@ -47,6 +48,7 @@ class Job:
 
     @property
     def elapsed(self) -> Optional[float]:
+        """Elapsed."""
         if self.started is None:
             return None
         return (self.finished or time.time()) - self.started
@@ -78,22 +80,27 @@ class JobScheduler(QObject):
 
     # ------------------------------------------------------------ queries
     def job(self, job_id: int) -> Optional[Job]:
+        """Job."""
         return next((j for j in self.jobs if j.id == job_id), None)
 
     def by_path(self, path: str) -> Optional[Job]:
+        """By path."""
         # the newest job for a path wins (the same file can be queued again)
         return next((j for j in reversed(self.jobs) if j.path == path), None)
 
     def running(self) -> List[Job]:
+        """Running."""
         return [j for j in self.jobs if j.status in ACTIVE]
 
     def summary(self) -> str:
+        """Summary."""
         n = lambda s: sum(1 for j in self.jobs if j.status == s)  # noqa: E731
         return (f"{n(RUNNING)} running, {n(QUEUED) + n(SCHEDULED)} waiting, "
                 f"{n(COMPLETED)} completed, {n(FAILED)} failed")
 
     # ---------------------------------------------------------- commands
     def submit(self, paths: List[str], start_at: Optional[datetime] = None) -> List[Job]:
+        """Submit."""
         created = []
         for p in paths:
             parts = os.path.normpath(p).split(os.sep)
@@ -106,6 +113,7 @@ class JobScheduler(QObject):
         return created
 
     def move(self, job_id: int, delta: int) -> None:
+        """Move."""
         j = self.job(job_id)
         if j is None or j.status not in WAITING:
             return
@@ -115,6 +123,7 @@ class JobScheduler(QObject):
         self.changed.emit()
 
     def remove(self, job_id: int) -> None:
+        """Remove."""
         j = self.job(job_id)
         if j is None:
             return
@@ -124,10 +133,12 @@ class JobScheduler(QObject):
         self.changed.emit()
 
     def clear_finished(self) -> None:
+        """Clear the finished."""
         self.jobs = [j for j in self.jobs if j.status not in FINISHED]
         self.changed.emit()
 
     def stop(self, job_id: int) -> None:
+        """Stop."""
         j = self.job(job_id)
         if j is None:
             return
@@ -139,6 +150,7 @@ class JobScheduler(QObject):
         self.changed.emit()
 
     def reschedule(self, job_id: int, start_at: Optional[datetime]) -> None:
+        """Reschedule."""
         j = self.job(job_id)
         if j is None or j.status not in WAITING:
             return
@@ -147,12 +159,14 @@ class JobScheduler(QObject):
         self.tick()
 
     def run_now(self, job_id: int) -> None:
+        """Run the now."""
         j = self.job(job_id)
         if j is not None and j.status in WAITING:
             j.start_at = None
             self._start(j)
 
     def pause(self, on: bool = True) -> None:
+        """Pause."""
         self.paused = bool(on)
         self._log("[QUEUE] queue paused" if self.paused else "[QUEUE] queue resumed")
         self.changed.emit()
@@ -160,6 +174,7 @@ class JobScheduler(QObject):
             self.tick()
 
     def set_max_parallel(self, n: int) -> None:
+        """Set the max parallel."""
         self.max_parallel = max(1, int(n))
         self.tick()
 

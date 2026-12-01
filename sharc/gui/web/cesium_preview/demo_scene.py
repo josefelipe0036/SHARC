@@ -119,6 +119,7 @@ def _hex_sector_scene(
 
 
 def build_macrocell_scene(intersite_distance: float = 1500.0, num_clusters: int = 1) -> Dict[str, Any]:
+    """Build the macrocell scene."""
     topo = TopologyMacrocell(intersite_distance=intersite_distance, num_clusters=num_clusters)
     topo.calculate_coordinates()
     hex_radius = intersite_distance / math.sqrt(3)
@@ -126,6 +127,7 @@ def build_macrocell_scene(intersite_distance: float = 1500.0, num_clusters: int 
 
 
 def build_hotspot_scene(intersite_distance: float = 1500.0, num_clusters: int = 1) -> Dict[str, Any]:
+    """Build the hotspot scene."""
     p_hot = ParametersHotspot()
     # ParametersHotspot()'s raw default isn't guaranteed int-typed (the GUI
     # always overrides this from a validated UI field before use — see
@@ -143,6 +145,7 @@ def build_hotspot_scene(intersite_distance: float = 1500.0, num_clusters: int = 
 
 
 def build_single_bs_scene(cell_radius: float = 100.0) -> Dict[str, Any]:
+    """Build the single bs scene."""
     topo = TopologySingleBaseStation(cell_radius=cell_radius, num_clusters=1)
     topo.calculate_coordinates()
     return _hex_sector_scene("SINGLE_BS", topo.x, topo.y, topo.azimuth, cell_radius)
@@ -369,6 +372,7 @@ _BUILDERS = {
 
 
 def build_scene(topology_type: str) -> Dict[str, Any]:
+    """Build the scene."""
     builder = _BUILDERS.get(topology_type)
     if builder is None:
         builder = _BUILDERS.get(topology_type.upper())
@@ -378,4 +382,5 @@ def build_scene(topology_type: str) -> Dict[str, Any]:
 
 
 def build_scene_json(topology_type: str) -> str:
+    """Build the scene json."""
     return json.dumps(build_scene(topology_type))

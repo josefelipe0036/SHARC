@@ -2,14 +2,16 @@ from PySide6.QtWidgets import QGroupBox, QGridLayout, QHBoxLayout, QVBoxLayout, 
 from ui.tabs.assets.imt_tab.imt_tools import IMTUIHelper as H
 from PySide6.QtWidgets import QLineEdit, QComboBox
 
+
 class IMTSections:
     """Static builders for the standardized sections (General, BS, UE, Channel)."""
 
     @staticmethod
     def build_general(parent_layout, state):
+        """Build the general."""
         frm = QGroupBox("IMT – General Parameters")
         layout = QGridLayout(frm)
-        
+
         H.add_grid_row(layout, 0, [
             ("min_separation_distance_bs_ue [m]", H.create_field(state.get("imt_min_sep"))),
             ("interfered_with", H.create_field(state.get("imt_interfered"), QComboBox, ["False", "True"])),
@@ -29,6 +31,7 @@ class IMTSections:
 
     @staticmethod
     def build_bs(parent_layout, state):
+        """Build the bs."""
         frm = QGroupBox("BS – Parameters")
         layout = QHBoxLayout(frm)
 
@@ -63,11 +66,12 @@ class IMTSections:
         c3.addRow("n_rows", H.create_field(state.get("bs_sub_rows")))
         c3.addRow("element_vert_spacing [λ]", H.create_field(state.get("bs_sub_evspace")))
         c3.addRow("eletrical_downtilt [deg]", H.create_field(state.get("bs_sub_e_downtilt")))
-        
+
         parent_layout.addWidget(frm)
 
     @staticmethod
     def build_ue(parent_layout, state):
+        """Build the ue."""
         frm = QGroupBox("UE – Parameters")
         layout = QHBoxLayout(frm)
 
@@ -78,10 +82,10 @@ class IMTSections:
         c1.addRow("k", H.create_field(state.get("ue_k")))
         c1.addRow("k_m", H.create_field(state.get("ue_km")))
         c1.addRow("indoor_percent [%]", H.create_field(state.get("ue_indoor")))
-        
+
         cb_dist = H.create_field(state.get("ue_dist_type"), QComboBox, ["Macro_countries", "UNIFORM", "CELL", "UNIFORM_IN_CELL", "ANGLE_AND_DISTANCE"])
         c1.addRow("distribution_type", cb_dist)
-        
+
         c1.addRow("tx_power_control", H.create_field(state.get("ue_tx_power_ctrl"), QComboBox, ["False", "True"]))
         c1.addRow("p_o_pusch [dBm]", H.create_field(state.get("ue_p_o_pusch")))
         c1.addRow("alpha", H.create_field(state.get("ue_alpha")))
@@ -95,7 +99,7 @@ class IMTSections:
         col_dist = QGroupBox("UE – Distribution (Angle&Distance)")
         col1_layout.addWidget(col_dist)
         col_dist_layout = QFormLayout(col_dist)
-        
+
         col_dist_layout.addRow("distribution_distance", H.create_field(state.get("ue_dist_distance"), QComboBox, ["RAYLEIGH", "UNIFORM", "SQRT(UNIFORM)"]))
         col_dist_layout.addRow("distribution_azimuth", H.create_field(state.get("ue_dist_azimuth"), QComboBox, ["NORMAL", "UNIFORM"]))
         H.add_range(col_dist_layout, "azimuth_range [deg]", state.get("ue_az_min"), state.get("ue_az_max"))
@@ -103,7 +107,7 @@ class IMTSections:
         def _toggle_dist(text=None):
             is_angle = state.get("ue_dist_type").get().upper() == "ANGLE_AND_DISTANCE"
             col_dist.setVisible(is_angle)
-            
+
         cb_dist.currentTextChanged.connect(_toggle_dist)
         _toggle_dist()
 
@@ -130,6 +134,7 @@ class IMTSections:
 
     @staticmethod
     def build_channel(parent_layout, state):
+        """Build the channel."""
         frm = QGroupBox("UL / DL / Channel / Shadowing")
         layout = QGridLayout(frm)
 

@@ -3,6 +3,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from core.yaml_builder import _as_bool  # noqa: E402
 
+
 class SESPersistence:
     """
     Handles saving and loading the Single Earth Station configuration in PySide6.
@@ -148,6 +149,7 @@ class SESPersistence:
 
     @staticmethod
     def save_to_file(app, parent_widget=None):
+        """Save the to file."""
         try:
             fpath, _ = QFileDialog.getSaveFileName(
                 parent_widget, "Save Earth Station Config", "", "JSON (*.json)"
@@ -166,6 +168,7 @@ class SESPersistence:
 
     @staticmethod
     def load_from_file(app, refresh_callback=None, parent_widget=None):
+        """Load the from file."""
         try:
             fpath, _ = QFileDialog.getOpenFileName(
                 parent_widget, "Load Earth Station Config", "", "JSON (*.json)"

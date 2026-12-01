@@ -24,12 +24,14 @@ def _patch(monkeypatch, replies):
 
 
 def test_empty_inputs_are_rejected_without_network():
+    """Check that empty inputs are rejected without network."""
     assert pc.check_google_key("  ")[0] is False
     assert pc.check_ion_token("")[0] is False
 
 
 @pytest.mark.parametrize("status,needle", [(200, "accepted"), (400, "rejected"), (403, "Map Tiles API"), (429, "quota")])
 def test_google_key_statuses(monkeypatch, status, needle):
+    """Check that google key statuses."""
     body = {"error": {"message": "API key not valid."}} if status == 400 else {}
     _patch(monkeypatch, {pc.GOOGLE_ROOT: _Resp(status, body)})
     ok, msg = pc.check_google_key("k")
@@ -39,24 +41,28 @@ def test_google_key_statuses(monkeypatch, status, needle):
 
 
 def test_ion_token_valid_and_asset_present(monkeypatch):
+    """Check that ion token valid and asset present."""
     _patch(monkeypatch, {pc.ION_ASSET: _Resp(200), pc.ION_TERRAIN_ASSET: _Resp(200)})
     ok, msg = pc.check_ion_token("t")
     assert ok and "Photorealistic 3D Tiles available" in msg and "World Terrain available" in msg
 
 
 def test_ion_token_valid_but_photoreal_asset_not_added(monkeypatch):
+    """Check that ion token valid but photoreal asset not added."""
     _patch(monkeypatch, {pc.ION_ASSET: _Resp(404), pc.ION_TERRAIN_ASSET: _Resp(200)})
     ok, msg = pc.check_ion_token("t")
     assert not ok and "2275207" in msg and "World Terrain available" in msg
 
 
 def test_ion_token_rejected(monkeypatch):
+    """Check that ion token rejected."""
     _patch(monkeypatch, {pc.ION_ASSET: _Resp(401), pc.ION_TERRAIN_ASSET: _Resp(401)})
     ok, msg = pc.check_ion_token("t")
     assert not ok and "401" in msg
 
 
 def test_network_failure_is_reported_not_raised(monkeypatch):
+    """Check that network failure is reported not raised."""
     def boom(url, **kw):
         raise OSError("down")
     monkeypatch.setattr(pc, "_get", boom)

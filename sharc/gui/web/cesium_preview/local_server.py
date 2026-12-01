@@ -32,7 +32,6 @@ def set_overlay_dir(path) -> None:
     _OVERLAY["dir"] = os.path.abspath(path) if path else None
 
 
-
 def _read_qwebchannel_js() -> bytes:
     from PySide6.QtCore import QFile, QIODevice
 
@@ -244,6 +243,7 @@ class CesiumSpikeServer:
         return self._httpd.server_address[1]
 
     def stop(self):
+        """Stop."""
         if self._httpd is not None:
             self._httpd.shutdown()
             self._httpd.server_close()
@@ -252,4 +252,5 @@ class CesiumSpikeServer:
 
     @property
     def port(self) -> Optional[int]:
+        """Port."""
         return self._httpd.server_address[1] if self._httpd else None

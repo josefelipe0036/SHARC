@@ -18,6 +18,7 @@ from ui.tabs.assets.preview_tab.preview_detection import (
     detect_system_type,
 )
 
+
 def update_sim_summary(self_obj: Any, data: Dict[str, Any]) -> str:
     """Build a human-readable summary of the current simulation configuration."""
     app = self_obj.app
@@ -35,19 +36,19 @@ def update_sim_summary(self_obj: Any, data: Dict[str, Any]) -> str:
         return _coerce_str(value, "—")
 
     lines = []
-    topo     = detect_topology_type(data, app)
+    topo = detect_topology_type(data, app)
     sys_type = detect_system_type(data, app)
-    link  = _coerce_str(getattr(app, "var_imt_link", ""), "—")
-    freq  = v(("imt.frequency",), "imt_freq")
-    bw    = v(("imt.bandwidth",), "imt_bw")
-    bs_h  = v(("imt.bs.height", "imt.base_station.height_m"), "bs_height")
-    ue_h  = v(("imt.ue.height",), "ue_height")
-    ue_k  = v(("imt.ue.k",), "ue_k")
+    link = _coerce_str(getattr(app, "var_imt_link", ""), "—")
+    freq = v(("imt.frequency",), "imt_freq")
+    bw = v(("imt.bandwidth",), "imt_bw")
+    bs_h = v(("imt.bs.height", "imt.base_station.height_m"), "bs_height")
+    ue_h = v(("imt.ue.height",), "ue_height")
+    ue_k = v(("imt.ue.k",), "ue_k")
     snaps = _coerce_str(getattr(app, "var_snaps", ""), "—")
-    seed  = _coerce_str(getattr(app, "var_seed", ""), "—")
+    seed = _coerce_str(getattr(app, "var_seed", ""), "—")
     bs_pwr = v(("imt.bs.conducted_power",), "bs_power")
-    bs_dt  = v(("imt.bs.antenna.array.downtilt",), "bs_downtilt")
-    ch     = v(("imt.channel_model",), "ch_model")
+    bs_dt = v(("imt.bs.antenna.array.downtilt",), "bs_downtilt")
+    ch = v(("imt.channel_model",), "ch_model")
 
     lines.append("━━━ SCENARIO ━━━")
     lines.append(f"Topology : {topo}")
@@ -148,6 +149,7 @@ def update_sim_summary(self_obj: Any, data: Dict[str, Any]) -> str:
 
 
 def update_supported_catalog(self_obj: Any, topo_type: str, sys_type: str) -> None:
+    """Update the supported catalog."""
     lines = ["Topologies"]
     for name in SUPPORTED_TOPOLOGY_TYPES:
         prefix = ">" if name == topo_type else " "

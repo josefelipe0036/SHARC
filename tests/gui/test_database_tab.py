@@ -21,6 +21,7 @@ def _write_db(path, n=30, antenna=True):
 
 
 def test_database_tab_inspects_file(win, tmp_path):
+    """Check that database tab inspects file."""
     from ui.tabs.database import inspect_database
     f = tmp_path / "db.csv"
     _write_db(f, antenna=False)
@@ -31,6 +32,7 @@ def test_database_tab_inspects_file(win, tmp_path):
 
 
 def test_database_block_loads_in_engine_and_defines_sites(win, tmp_path):
+    """Check that database block loads in engine and defines sites."""
     from core.yaml_builder import build_yaml_structure
     from sharc.parameters.parameters import Parameters
     f = tmp_path / "db.csv"
@@ -54,12 +56,14 @@ def test_database_block_loads_in_engine_and_defines_sites(win, tmp_path):
 
 
 def test_database_disabled_adds_no_block(win):
+    """Check that database disabled adds no block."""
     from core.yaml_builder import build_yaml_structure
     win.tab_database.state.get("db_enabled").set(False)
     assert "database" not in build_yaml_structure(win)
 
 
 def test_preview_places_database_sites_exactly(win, tmp_path):
+    """Check that preview places database sites exactly."""
     import json
     f = tmp_path / "db.csv"
     _write_db(f)

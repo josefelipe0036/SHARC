@@ -97,6 +97,7 @@ class EcdfCurve:
         return self.x[idx], self._y(idx)
 
     def refresh(self, xlim, ylim):
+        """Refresh."""
         if self.line is not None:
             self.line.set_data(*self.points(xlim, ylim))
 

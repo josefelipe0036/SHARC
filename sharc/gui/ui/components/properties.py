@@ -106,11 +106,13 @@ class SectionBody:
         self.outer = outer
 
     def toggle(self):
+        """Toggle."""
         show = not self.content.isVisible()
         self.content.setVisible(show)
         self.header.setArrowType(Qt.DownArrow if show else Qt.RightArrow)
 
     def add_row(self, label_text: str, editor: Optional[QWidget], unit: str = ""):
+        """Add the row."""
         if isinstance(editor, QCheckBox) and not (label_text or "").strip():
             label_text = editor.text()
         if isinstance(editor, QCheckBox):
@@ -170,7 +172,6 @@ class SectionBody:
         self.rows += 1
         self.grid.setRowStretch(self.rows - 1, 0)
         self.grid.setRowStretch(self.rows, 1)
-
 
 
 def _layout_to_widget(layout: QLayout, keep: list) -> QWidget:
@@ -462,6 +463,7 @@ def top_level_sections(root: QWidget) -> List[QGroupBox]:
 
 
 def section_title(box: QGroupBox) -> str:
+    """Section title."""
     body = getattr(box, "_section_body", None)
     return body.header.text().strip() if body is not None else box.title()
 

@@ -30,6 +30,7 @@ if GUI_DIR not in sys.path:
 
 
 def main() -> int:
+    """Main."""
     vendor_dir = os.path.join(GUI_DIR, "web", "cesium_preview", "vendor", "cesium")
     if not os.path.isdir(vendor_dir):
         print(

@@ -52,6 +52,7 @@ class LinkBudgetPanel(QWidget):
         self.setMinimumWidth(330)
 
     def set_payload(self, payload: str) -> None:
+        """Set the payload."""
         link = _loads(payload)
         self.link = link
         if not link:
@@ -80,9 +81,11 @@ class PlotsPanel(QWidget):
         self.setMinimumHeight(150)
 
     def sizeHint(self):  # noqa: N802
+        """Size hint."""
         return QSize(640, 190)
 
     def set_payload(self, payload: str) -> None:
+        """Set the payload."""
         self.data = _loads(payload)
         self.update()
 
@@ -93,6 +96,7 @@ class PlotsPanel(QWidget):
 
     # ----------------------------------------------------------------- paint
     def paintEvent(self, _ev):  # noqa: N802
+        """Paint the event."""
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), BG)

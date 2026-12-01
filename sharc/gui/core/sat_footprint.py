@@ -91,6 +91,7 @@ class _NoSpaceStation(Exception):
 
 
 def compute(es, n: int = GRID_N) -> Optional[Dict[str, Any]]:
+    """Compute."""
     cached = getattr(es, "_sat_footprint", "unset")
     if cached != "unset":
         return cached

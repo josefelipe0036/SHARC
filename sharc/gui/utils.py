@@ -498,8 +498,6 @@ def _normalize_raster_encoding(value: Any) -> str:
 # ============================================================================
 
 
-
-
 # ============================================================================
 # EXTENDED UI WIDGETS
 # ============================================================================
@@ -510,10 +508,11 @@ class CollapsibleFrame(QFrame):
     Um frame expansível/retrátil (estilo accordion) para agrupar opções.
     Para adicionar widgets, coloque-os dentro de `self.sub_frame`.
     """
+
     def __init__(self, parent=None, text="", expanded=False):
         super().__init__(parent)
         self.setFrameShape(QFrame.StyledPanel)
-        
+
         self.is_expanded = expanded
         self._text = text
 
@@ -545,6 +544,7 @@ class CollapsibleFrame(QFrame):
         self.sub_frame.setVisible(self.is_expanded)
 
     def toggle(self):
+        """Toggle."""
         self.is_expanded = not self.is_expanded
         self.sub_frame.setVisible(self.is_expanded)
         self.toggle_button.setText("-" if self.is_expanded else "+")

@@ -31,6 +31,7 @@ def _rows():
 
 
 def test_save_then_open_restores_every_page(win, svc, tmp_path):
+    """Check that save then open restores every page."""
     imt = win.tab_imt.state
     imt.get("bs_downtilt").set("9")
     win.tab_imt.state.get("topo_type").set("MACROCELL")
@@ -69,6 +70,7 @@ def test_save_then_open_restores_every_page(win, svc, tmp_path):
 
 
 def test_the_scenario_inside_is_the_engine_yaml_main_cli_reads(win, svc, tmp_path):
+    """Check that the scenario inside is the engine yaml main cli reads."""
     import yaml
     win.tab_imt.state.get("bs_downtilt").set("7")
     path = svc.save(str(tmp_path / "s.sharc"))
@@ -85,6 +87,7 @@ def test_the_scenario_inside_is_the_engine_yaml_main_cli_reads(win, svc, tmp_pat
 
 
 def test_unsaved_changes_are_detected_and_shown_in_the_title(win, svc, tmp_path):
+    """Check that unsaved changes are detected and shown in the title."""
     svc.name = "T"
     path = svc.save(str(tmp_path / "t.sharc"))
     win._refresh_project_title()
@@ -102,6 +105,7 @@ def test_unsaved_changes_are_detected_and_shown_in_the_title(win, svc, tmp_path)
 
 
 def test_new_project_goes_back_to_the_starting_values(win, svc, tmp_path):
+    """Check that new project goes back to the starting values."""
     start = win.tab_imt.state.get("bs_downtilt").get()
     win.tab_imt.state.get("bs_downtilt").set("33")
     win.tab_contour.w["lat"].setValue(12.0)
@@ -114,6 +118,7 @@ def test_new_project_goes_back_to_the_starting_values(win, svc, tmp_path):
 
 
 def test_save_without_a_file_is_refused_and_save_as_names_the_project(win, svc, tmp_path):
+    """Check that save without a file is refused and save as names the project."""
     with pytest.raises(project_file.ProjectError, match="Save Project As"):
         svc.save()
     path = svc.save(str(tmp_path / "my_study.sharc"))
@@ -121,6 +126,7 @@ def test_save_without_a_file_is_refused_and_save_as_names_the_project(win, svc, 
 
 
 def test_recent_list_orders_dedupes_forgets_and_is_capped(win, svc, tmp_path):
+    """Check that recent list orders dedupes forgets and is capped."""
     paths = []
     for i in range(15):
         svc.name = f"p{i}"
@@ -134,6 +140,7 @@ def test_recent_list_orders_dedupes_forgets_and_is_capped(win, svc, tmp_path):
 
 
 def test_a_project_from_another_version_applies_what_it_can_and_reports_the_rest(win, svc, tmp_path):
+    """Check that a project from another version applies what it can and reports the rest."""
     path = svc.save(str(tmp_path / "v.sharc"))
     project = project_file.load(path)
     project.gui_state["vars"]["app"]["a_variable_of_a_future_version"] = 5
@@ -145,6 +152,7 @@ def test_a_project_from_another_version_applies_what_it_can_and_reports_the_rest
 
 
 def test_opening_a_broken_file_warns_and_changes_nothing(win, svc, tmp_path, monkeypatch):
+    """Check that opening a broken file warns and changes nothing."""
     from PySide6.QtWidgets import QMessageBox
     shown = []
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: shown.append(a[2]))
@@ -157,6 +165,7 @@ def test_opening_a_broken_file_warns_and_changes_nothing(win, svc, tmp_path, mon
 
 
 def test_menu_has_the_project_actions_with_shortcuts(win):
+    """Check that menu has the project actions with shortcuts."""
     file_menu = [m for m in win.menuBar().findChildren(type(win.menuBar().addMenu("x"))) if m.title() == "File"][0]
     texts = {a.text(): a.shortcut().toString() for a in file_menu.actions()}
     for name, key in (("New Project", "Ctrl+N"), ("Open Project...", "Ctrl+O"), ("Save Project", "Ctrl+S"),
@@ -166,6 +175,7 @@ def test_menu_has_the_project_actions_with_shortcuts(win):
 
 
 def test_project_manager_lists_recent_projects_and_opens_one(win, svc, tmp_path, monkeypatch):
+    """Check that project manager lists recent projects and opens one."""
     from ui.shell.project_dialog import ProjectDialog
     svc.name = "Alpha"
     svc.save(str(tmp_path / "alpha.sharc"))

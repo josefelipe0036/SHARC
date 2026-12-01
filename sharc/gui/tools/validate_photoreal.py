@@ -31,6 +31,7 @@ def _token() -> str:
 
 
 def main() -> int:
+    """Main."""
     token = _token()
     if not token:
         print("No ion token: set SHARC_ION_TOKEN or fill it in the Terrain tab first.")

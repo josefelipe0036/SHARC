@@ -15,6 +15,7 @@ from core.antenna_service import PATTERN_SPECS, build_antenna, gain_at  # noqa: 
 
 @pytest.mark.parametrize("pattern", list(PATTERN_SPECS))
 def test_pattern_gives_finite_gain(pattern):
+    """Check that pattern gives finite gain."""
     ant = build_antenna(pattern)
     off = np.linspace(0, 90, 361)
     gain = gain_at(ant, off, np.zeros_like(off))
@@ -23,6 +24,7 @@ def test_pattern_gives_finite_gain(pattern):
 
 
 def test_all_engine_patterns_with_params_are_listed():
+    """Check that all engine patterns with params are listed."""
     from sharc.antenna.antenna_factory import AntennaFactory  # noqa: F401
     import inspect
     src = inspect.getsource(AntennaFactory.create_antenna)
@@ -32,6 +34,7 @@ def test_all_engine_patterns_with_params_are_listed():
 
 
 def test_block_values_flatten_the_yaml_antenna_block():
+    """Check that block values flatten the yaml antenna block."""
     from core.antenna_service import block_values, build_antenna_from_block
     block = {"pattern": "ITU-R S.672", "gain": 40,
              "itu_r_s_672": {"antenna_3_dB_bw": 1.5, "antenna_l_s": -20}}
@@ -41,6 +44,7 @@ def test_block_values_flatten_the_yaml_antenna_block():
 
 
 def test_unknown_pattern_raises_instead_of_falling_back():
+    """Check that unknown pattern raises instead of falling back."""
     import pytest
     from core.antenna_service import build_antenna_from_block
     with pytest.raises(ValueError):

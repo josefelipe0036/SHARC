@@ -23,138 +23,139 @@ from PySide6.QtCore import QSize
 THEMES = {
     "dark": {
         # Surfaces (escala de elevação)
-        "bg_app":        "#0B0E14",   # fundo geral (deep graphite)
-        "bg_panel":      "#10141D",   # sidebar / header / status bar
-        "bg_card":       "#141926",   # group boxes, HUD, cartões
-        "bg_input":      "#1B2230",   # campos de texto (mais claro que o card)
-        "bg_input_focus":"#1F2837",
-        "bg_hover":      "#1A202E",
-        "bg_console":    "#0D1017",   # logs / terminal (única superfície "funda")
+        "bg_app": "#0B0E14",   # fundo geral (deep graphite)
+        "bg_panel": "#10141D",   # sidebar / header / status bar
+        "bg_card": "#141926",   # group boxes, HUD, cartões
+        "bg_input": "#1B2230",   # campos de texto (mais claro que o card)
+        "bg_input_focus": "#1F2837",
+        "bg_hover": "#1A202E",
+        "bg_console": "#0D1017",   # logs / terminal (única superfície "funda")
 
         # Strokes
-        "border":        "#242C3D",
+        "border": "#242C3D",
         "border_strong": "#313C52",
-        "border_soft":   "#1B212E",
+        "border_soft": "#1B212E",
 
         # Text
-        "text_primary":  "#E8ECF4",
-        "text_secondary":"#9AA4B8",
-        "text_muted":    "#5D6778",
-        "text_faint":    "#454E60",
+        "text_primary": "#E8ECF4",
+        "text_secondary": "#9AA4B8",
+        "text_muted": "#5D6778",
+        "text_faint": "#454E60",
 
         # Accent (ciano de instrumentação, calibrado — não neon)
-        "accent":        "#3AC8E8",
+        "accent": "#3AC8E8",
         "accent_strong": "#6FDCF5",
-        "accent_dim":    "#1E8FAC",
-        "accent_deep":   "#136477",
-        "accent_soft":   "#12283A",   # fundo de seleção / item ativo
-        "accent_text_on":"#03181E",   # texto sobre o accent
+        "accent_dim": "#1E8FAC",
+        "accent_deep": "#136477",
+        "accent_soft": "#12283A",   # fundo de seleção / item ativo
+        "accent_text_on": "#03181E",   # texto sobre o accent
 
         # Semantics
-        "success":       "#3DDC97",
-        "warn":          "#F5B841",
-        "danger":        "#F16A6A",
+        "success": "#3DDC97",
+        "warn": "#F5B841",
+        "danger": "#F16A6A",
 
         # Chrome
-        "scrollbar":     "#2B3446",
-        "scrollbar_hover":"#3A4763",
-        "selection_bg":  "#1E5A6E",
-        "selection_fg":  "#EAFBFF",
+        "scrollbar": "#2B3446",
+        "scrollbar_hover": "#3A4763",
+        "selection_bg": "#1E5A6E",
+        "selection_fg": "#EAFBFF",
 
         # Icons
-        "icon":          "#8E99AF",
-        "icon_active":   "#3AC8E8",
-        "icon_muted":    "#4A5568",
-        "icon_on_accent":"#03181E",
+        "icon": "#8E99AF",
+        "icon_active": "#3AC8E8",
+        "icon_muted": "#4A5568",
+        "icon_on_accent": "#03181E",
     },
     # Tema profissional (referência: QGIS/Altium/CST/Ansys): cinza neutro,
     # campos rebaixados (inset), um único acento azul-aço.
     "graphite": {
-        "bg_app":        "#1B1D20",
-        "bg_panel":      "#222529",
-        "bg_card":       "#272A2F",
-        "bg_input":      "#1A1C1F",
-        "bg_input_focus":"#16181B",
-        "bg_hover":      "#30343A",
-        "bg_console":    "#141618",
+        "bg_app": "#1B1D20",
+        "bg_panel": "#222529",
+        "bg_card": "#272A2F",
+        "bg_input": "#1A1C1F",
+        "bg_input_focus": "#16181B",
+        "bg_hover": "#30343A",
+        "bg_console": "#141618",
 
-        "border":        "#383C42",
+        "border": "#383C42",
         "border_strong": "#4A4F57",
-        "border_soft":   "#2D3035",
+        "border_soft": "#2D3035",
 
-        "text_primary":  "#D6D9DD",
-        "text_secondary":"#A0A6AD",
-        "text_muted":    "#6E747B",
-        "text_faint":    "#50555B",
+        "text_primary": "#D6D9DD",
+        "text_secondary": "#A0A6AD",
+        "text_muted": "#6E747B",
+        "text_faint": "#50555B",
 
-        "accent":        "#4F9DDE",
+        "accent": "#4F9DDE",
         "accent_strong": "#6DB2EA",
-        "accent_dim":    "#2F6FA6",
-        "accent_deep":   "#244F75",
-        "accent_soft":   "#243447",
-        "accent_text_on":"#FFFFFF",
+        "accent_dim": "#2F6FA6",
+        "accent_deep": "#244F75",
+        "accent_soft": "#243447",
+        "accent_text_on": "#FFFFFF",
 
-        "success":       "#5DB36A",
-        "warn":          "#D9A23B",
-        "danger":        "#E0605A",
+        "success": "#5DB36A",
+        "warn": "#D9A23B",
+        "danger": "#E0605A",
 
-        "scrollbar":     "#3A3E44",
-        "scrollbar_hover":"#4D535B",
-        "selection_bg":  "#2F5E8C",
-        "selection_fg":  "#FFFFFF",
+        "scrollbar": "#3A3E44",
+        "scrollbar_hover": "#4D535B",
+        "selection_bg": "#2F5E8C",
+        "selection_fg": "#FFFFFF",
 
-        "icon":          "#9AA0A7",
-        "icon_active":   "#4F9DDE",
-        "icon_muted":    "#5A6068",
-        "icon_on_accent":"#FFFFFF",
+        "icon": "#9AA0A7",
+        "icon_active": "#4F9DDE",
+        "icon_muted": "#5A6068",
+        "icon_on_accent": "#FFFFFF",
     },
     "light": {
-        "bg_app":        "#EDF0F4",
-        "bg_panel":      "#F8FAFC",
-        "bg_card":       "#FFFFFF",
-        "bg_input":      "#F2F5F9",   # levemente rebaixado dentro do card branco
-        "bg_input_focus":"#FFFFFF",
-        "bg_hover":      "#E8EDF3",
-        "bg_console":    "#101520",   # console continua escuro (leitura de log)
+        "bg_app": "#EDF0F4",
+        "bg_panel": "#F8FAFC",
+        "bg_card": "#FFFFFF",
+        "bg_input": "#F2F5F9",   # levemente rebaixado dentro do card branco
+        "bg_input_focus": "#FFFFFF",
+        "bg_hover": "#E8EDF3",
+        "bg_console": "#101520",   # console continua escuro (leitura de log)
 
-        "border":        "#D5DCE6",
+        "border": "#D5DCE6",
         "border_strong": "#B9C3D2",
-        "border_soft":   "#E3E8EF",
+        "border_soft": "#E3E8EF",
 
-        "text_primary":  "#171E2B",
-        "text_secondary":"#525E72",
-        "text_muted":    "#8A94A6",
-        "text_faint":    "#B4BCC9",
+        "text_primary": "#171E2B",
+        "text_secondary": "#525E72",
+        "text_muted": "#8A94A6",
+        "text_faint": "#B4BCC9",
 
-        "accent":        "#0E6E9E",
+        "accent": "#0E6E9E",
         "accent_strong": "#1287C0",
-        "accent_dim":    "#0A5679",
-        "accent_deep":   "#083F59",
-        "accent_soft":   "#DDEDF6",
-        "accent_text_on":"#FFFFFF",
+        "accent_dim": "#0A5679",
+        "accent_deep": "#083F59",
+        "accent_soft": "#DDEDF6",
+        "accent_text_on": "#FFFFFF",
 
-        "success":       "#188A5E",
-        "warn":          "#B07C14",
-        "danger":        "#C24545",
+        "success": "#188A5E",
+        "warn": "#B07C14",
+        "danger": "#C24545",
 
-        "scrollbar":     "#C4CCD8",
-        "scrollbar_hover":"#9FABBD",
-        "selection_bg":  "#BFE0F0",
-        "selection_fg":  "#0B2B3C",
+        "scrollbar": "#C4CCD8",
+        "scrollbar_hover": "#9FABBD",
+        "selection_bg": "#BFE0F0",
+        "selection_fg": "#0B2B3C",
 
-        "icon":          "#5F6B80",
-        "icon_active":   "#0E6E9E",
-        "icon_muted":    "#A6AFBF",
-        "icon_on_accent":"#FFFFFF",
+        "icon": "#5F6B80",
+        "icon_active": "#0E6E9E",
+        "icon_muted": "#A6AFBF",
+        "icon_on_accent": "#FFFFFF",
     },
 }
 
 # Tipografia — pilha coerente por função
-FONT_UI   = "'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Roboto', sans-serif"
+FONT_UI = "'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Roboto', sans-serif"
 FONT_MONO = "'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'DejaVu Sans Mono', monospace"
 
 
 def theme_tokens(theme: str) -> dict:
+    """Theme tokens."""
     return THEMES.get(theme, THEMES["dark"])
 
 
@@ -183,24 +184,23 @@ def _render_icon_asset(glyph: str, filename: str, color: str, size: int = 18) ->
 def generate_theme_icon_assets(theme: str) -> dict:
     """Renderiza o set de indicadores (chevrons, checks, radios, spin) para o tema."""
     t = theme_tokens(theme)
-    fg     = t["icon"]
+    fg = t["icon"]
     accent = t["accent"]
-    muted  = t["icon_muted"]
+    muted = t["icon_muted"]
 
     return {
-        "chevron_down":  _render_icon_asset("mdi.chevron-down",  f"chevron_down_{theme}.png",  fg),
-        "chevron_up":    _render_icon_asset("mdi.chevron-up",    f"chevron_up_{theme}.png",    fg),
-        "spin_up":       _render_icon_asset("mdi.menu-up",       f"spin_up_{theme}.png",       fg, 14),
-        "spin_down":     _render_icon_asset("mdi.menu-down",     f"spin_down_{theme}.png",     fg, 14),
-        "check_on":      _render_icon_asset("mdi.checkbox-marked",        f"check_on_{theme}.png",  accent, 20),
-        "check_off":     _render_icon_asset("mdi.checkbox-blank-outline", f"check_off_{theme}.png", muted, 20),
-        "check_dis":     _render_icon_asset("mdi.checkbox-blank-outline", f"check_dis_{theme}.png", t["text_faint"], 20),
-        "radio_on":      _render_icon_asset("mdi.radiobox-marked",        f"radio_on_{theme}.png",  accent, 20),
-        "radio_off":     _render_icon_asset("mdi.radiobox-blank",         f"radio_off_{theme}.png", muted, 20),
+        "chevron_down": _render_icon_asset("mdi.chevron-down", f"chevron_down_{theme}.png", fg),
+        "chevron_up": _render_icon_asset("mdi.chevron-up", f"chevron_up_{theme}.png", fg),
+        "spin_up": _render_icon_asset("mdi.menu-up", f"spin_up_{theme}.png", fg, 14),
+        "spin_down": _render_icon_asset("mdi.menu-down", f"spin_down_{theme}.png", fg, 14),
+        "check_on": _render_icon_asset("mdi.checkbox-marked", f"check_on_{theme}.png", accent, 20),
+        "check_off": _render_icon_asset("mdi.checkbox-blank-outline", f"check_off_{theme}.png", muted, 20),
+        "check_dis": _render_icon_asset("mdi.checkbox-blank-outline", f"check_dis_{theme}.png", t["text_faint"], 20),
+        "radio_on": _render_icon_asset("mdi.radiobox-marked", f"radio_on_{theme}.png", accent, 20),
+        "radio_off": _render_icon_asset("mdi.radiobox-blank", f"radio_off_{theme}.png", muted, 20),
         "branch_closed": _render_icon_asset("mdi.chevron-right", f"branch_closed_{theme}.png", fg, 14),
-        "branch_open":   _render_icon_asset("mdi.chevron-down",  f"branch_open_{theme}.png",   fg, 14),
+        "branch_open": _render_icon_asset("mdi.chevron-down", f"branch_open_{theme}.png", fg, 14),
     }
-
 
 
 # ==========================================================
@@ -224,7 +224,7 @@ def _build_stylesheet_base(theme: str) -> str:
     icons = generate_theme_icon_assets(theme)
     is_dark = theme in ("dark", "graphite")
 
-    action_grad_top    = t["accent_strong"] if is_dark else t["accent_strong"]
+    action_grad_top = t["accent_strong"] if is_dark else t["accent_strong"]
     action_grad_bottom = t["accent_dim"]
 
     return f"""
@@ -972,8 +972,8 @@ def _build_stylesheet_base(theme: str) -> str:
 
 # Alias de compatibilidade (código externo pode importar o nome antigo)
 def get_sharc_qss(theme: str) -> str:
+    """Return the sharc qss."""
     return build_stylesheet(theme)
-
 
 
 # ----------------------------------------------------------

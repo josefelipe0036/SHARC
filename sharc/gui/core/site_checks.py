@@ -45,6 +45,7 @@ class SiteCheckJob(QThread):
         self.lat, self.lon = np.asarray(lat, float), np.asarray(lon, float)
 
     def run(self):  # noqa: D401 (Qt override)
+        """Run."""
         try:
             wet = sites_on_water(self.lat, self.lon)
         except Exception:  # noqa: BLE001 - offline: no warning rather than a false one

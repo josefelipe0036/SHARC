@@ -137,6 +137,7 @@ def make_wizard_small(s):
 
 
 def main():
+    """Main."""
     OUT.mkdir(exist_ok=True)
     sizes = (16, 20, 24, 32, 40, 48, 64, 128, 256)
     frames = [make_icon(sz, detail=sz >= 40) for sz in sizes]

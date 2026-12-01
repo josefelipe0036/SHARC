@@ -55,6 +55,7 @@ class PyBridge(QObject):
 
     @Slot(str)
     def ping(self, message: str) -> None:
+        """Ping."""
         print(f"[cesium_spike] ping from JS: {message!r}")
         self.pong.emit(f"Python received: {message!r}")
 
@@ -94,14 +95,17 @@ class PyBridge(QObject):
 
     @Slot(str)
     def set_link(self, payload: str) -> None:
+        """Set the link."""
         self.link_selected.emit(payload)
 
     @Slot(str)
     def set_plots(self, payload: str) -> None:
+        """Set the plots."""
         self.plots_changed.emit(payload)
 
     @Slot(str)
     def set_satellite(self, payload: str) -> None:
+        """Set the satellite."""
         self.satellite_changed.emit(payload)
 
     @Slot()
@@ -111,6 +115,7 @@ class PyBridge(QObject):
 
     @Slot(result=str)
     def get_supported_topologies(self) -> str:
+        """Return the supported topologies."""
         return json.dumps(list(SUPPORTED_TOPOLOGIES))
 
     @Slot(str, result=str)
@@ -185,5 +190,6 @@ class CesiumSpikeWidget(QWidget):
         self.view.page().runJavaScript(f"requestScene({safe});")
 
     def closeEvent(self, event):  # noqa: N802 (Qt override)
+        """Close the event."""
         self._server.stop()
         super().closeEvent(event)

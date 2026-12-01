@@ -38,9 +38,11 @@ class ContourJob(QThread):
         self.config, self.processes, self._cancel = config, processes, False
 
     def cancel(self):
+        """Cancel."""
         self._cancel = True
 
     def run(self):  # noqa: D401 (Qt override)
+        """Run."""
         try:
             rows = campaign.run_campaign(self.config, self.processes, self.progressed.emit, lambda: self._cancel)
             self.finished_ok.emit(rows)
@@ -60,6 +62,7 @@ def _spin(value, lo, hi, decimals=2, step=1.0, suffix="") -> QDoubleSpinBox:
 
 
 class ContourTab(QWidget):
+    """Contour tab."""
     def __init__(self, app, parent_frame=None):
         super().__init__(parent_frame)
         self.app = app
@@ -371,6 +374,7 @@ class ContourTab(QWidget):
 
     # --------------------------------------------------------------- run
     def run(self, processes: Optional[int] = None) -> bool:
+        """Run."""
         if self._job is not None and self._job.isRunning():
             return False
         try:
@@ -395,6 +399,7 @@ class ContourTab(QWidget):
         return True
 
     def cancel(self):
+        """Cancel."""
         if self._job is not None:
             self._job.cancel()
             self.lbl_status.setText("Cancelling after the current rays...")
@@ -475,6 +480,7 @@ class ContourTab(QWidget):
         return True
 
     def clear_3d(self) -> None:
+        """Clear the 3d."""
         self._run_js("clearContour();")
 
     def _connect_ready(self):
@@ -489,6 +495,7 @@ class ContourTab(QWidget):
         return os.environ.get("SHARC_SCREENSHOT_DIR") or os.path.join(os.path.expanduser("~"), "Pictures", "SHARC")
 
     def export_csv(self, path: Optional[str] = None) -> str:
+        """Export the csv."""
         if not self.rows:
             return ""
         if not path:

@@ -15,6 +15,7 @@ from sharc.contour import geometry
 
 
 class HeightTable:
+    """Height table."""
     def __init__(self, base_csv: str, lat0: float, lon0: float, window: float = 0.10, n_min: int = 20):
         import pandas as pd
         base = pd.read_csv(base_csv)
@@ -51,6 +52,7 @@ class HeightTable:
         return out
 
     def __call__(self, d_m: float) -> float:
+        """Call."""
         return self.height(d_m)[0]
 
 

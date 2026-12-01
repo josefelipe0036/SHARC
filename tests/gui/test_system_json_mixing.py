@@ -41,6 +41,7 @@ def _preset_system(win, path, frequency, tx_density):
 
 
 def test_json_presets_of_imt_and_system_are_mixed_into_one_yaml_per_combination(win, tmp_path):
+    """Check that json presets of imt and system are mixed into one yaml per combination."""
     win.var_system.set("SINGLE_EARTH_STATION")
     imt_a = _preset_imt(win, tmp_path / "imt_a.json", 3, 20)
     imt_b = _preset_imt(win, tmp_path / "imt_b.json", 9, 25)
@@ -67,6 +68,7 @@ def test_json_presets_of_imt_and_system_are_mixed_into_one_yaml_per_combination(
 
 
 def test_a_json_of_another_kind_than_imt_or_system_is_merged_as_plain_yaml_parameters(win, tmp_path):
+    """Check that a json of another kind than imt or system is merged as plain yaml parameters."""
     other = tmp_path / "general.json"
     other.write_text(json.dumps({"general": {"num_snapshots": 77}}), encoding="utf-8")
     table = win.tab_general.var_table
@@ -78,6 +80,7 @@ def test_a_json_of_another_kind_than_imt_or_system_is_merged_as_plain_yaml_param
 
 
 def test_the_sweep_table_and_the_prefix_survive_a_sharc_project(win, tmp_path):
+    """Check that the sweep table and the prefix survive a sharc project."""
     from core import project_file
     table = win.tab_general.var_table
     table.setRowCount(0)
@@ -95,9 +98,9 @@ def test_the_sweep_table_and_the_prefix_survive_a_sharc_project(win, tmp_path):
 
 
 def test_generating_a_sweep_leaves_the_pages_as_the_user_had_them(win, tmp_path):
+    """Check that generating a sweep leaves the pages as the user had them."""
     win.var_system.set("SINGLE_EARTH_STATION")
     before_tilt = win.tab_imt.state.get("bs_downtilt").get()
-    before_freq = win.tab_victim.state.get("v_freq").get() if "v_freq" in win.tab_victim.state.vars else None
     imt = _preset_imt(win, tmp_path / "imt_c.json", 17, 31)
     system = _preset_system(win, tmp_path / "ses_z.json", 5000.0, -40.0)
     table = win.tab_general.var_table
@@ -113,6 +116,7 @@ def test_generating_a_sweep_leaves_the_pages_as_the_user_had_them(win, tmp_path)
 
 
 def test_a_combination_without_an_imt_preset_keeps_the_pages_values_not_the_previous_combinations(win, tmp_path):
+    """Check that a combination without an imt preset keeps the pages values not the previous combinations."""
     win.var_system.set("SINGLE_EARTH_STATION")
     win.tab_imt.state.get("bs_downtilt").set("4")
     imt = _preset_imt(win, tmp_path / "imt_d.json", 11, 22)

@@ -4,13 +4,15 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 # Import the SharcVar from your newly refactored state.py
-from core.state import SharcVar 
+from core.state import SharcVar
+
 
 class IMTStateManager(QObject):
     """
     Gerencia todas as variáveis para a aba IMT usando SharcVar do PySide6.
     Carrega padrões de um JSON e lida com Salvar/Carregar.
     """
+
     def __init__(self, json_filename="imt_defaults.json", parent=None):
         super().__init__(parent)
         self.vars = {}
@@ -41,6 +43,7 @@ class IMTStateManager(QObject):
         self.vars[key] = SharcVar(value)
 
     def save_to_file(self, extra_data=None):
+        """Save the to file."""
         data = {"config_type": "IMT"}
         for key, var in self.vars.items():
             data[key] = var.get()
@@ -60,6 +63,7 @@ class IMTStateManager(QObject):
                 QMessageBox.critical(None, "Erro", str(e))
 
     def load_from_file(self, callback_after_load=None):
+        """Load the from file."""
         path, _ = QFileDialog.getOpenFileName(None, "Carregar IMT Config", "", "JSON (*.json)")
         if not path:
             return None

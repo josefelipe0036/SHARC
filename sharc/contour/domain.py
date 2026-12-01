@@ -22,6 +22,7 @@ SEA_ZONE = 3
 
 
 class Domain:
+    """Domain."""
     def __init__(self, terrain_raster: str, zones_raster: str = "", polygon_geojson: str = "",
                  polygon_margin_m: float = 2000.0):
         from sharc.propagation.real_terrain.grade_raster import GridRaster

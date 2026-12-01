@@ -54,43 +54,43 @@ except ImportError:
 # =====================================================================
 _COLORS = {
     "dark": {
-        "bg":          "#0B0E14",
-        "grid":        "#1B212E",
-        "text":        "#9AA4B8",
+        "bg": "#0B0E14",
+        "grid": "#1B212E",
+        "text": "#9AA4B8",
         "text_strong": "#E8ECF4",
-        "imt":         "#3AC8E8",
-        "imt_fill":    "rgba(58,200,232,0.12)",
-        "victim":      "#F5B841",
+        "imt": "#3AC8E8",
+        "imt_fill": "rgba(58,200,232,0.12)",
+        "victim": "#F5B841",
         "victim_fill": "rgba(245,184,65,0.10)",
-        "mask":        "#A78BFA",
-        "mask_fill":   "rgba(167,139,250,0.08)",
-        "spurious":    "#F16A6A",
-        "guard":       "rgba(245,184,65,0.08)",
-        "guard_line":  "rgba(245,184,65,0.35)",
-        "link_good":   "#3DDC97",
-        "link_warn":   "#F5B841",
-        "link_bad":    "#F16A6A",
-        "card_bg":     "#141926",
+        "mask": "#A78BFA",
+        "mask_fill": "rgba(167,139,250,0.08)",
+        "spurious": "#F16A6A",
+        "guard": "rgba(245,184,65,0.08)",
+        "guard_line": "rgba(245,184,65,0.35)",
+        "link_good": "#3DDC97",
+        "link_warn": "#F5B841",
+        "link_bad": "#F16A6A",
+        "card_bg": "#141926",
         "card_border": "#242C3D",
     },
     "light": {
-        "bg":          "#FFFFFF",
-        "grid":        "#E3E8EF",
-        "text":        "#525E72",
+        "bg": "#FFFFFF",
+        "grid": "#E3E8EF",
+        "text": "#525E72",
         "text_strong": "#171E2B",
-        "imt":         "#0E6E9E",
-        "imt_fill":    "rgba(14,110,158,0.10)",
-        "victim":      "#B07C14",
+        "imt": "#0E6E9E",
+        "imt_fill": "rgba(14,110,158,0.10)",
+        "victim": "#B07C14",
         "victim_fill": "rgba(176,124,20,0.08)",
-        "mask":        "#7C3AED",
-        "mask_fill":   "rgba(124,58,237,0.06)",
-        "spurious":    "#C24545",
-        "guard":       "rgba(176,124,20,0.06)",
-        "guard_line":  "rgba(176,124,20,0.30)",
-        "link_good":   "#188A5E",
-        "link_warn":   "#B07C14",
-        "link_bad":    "#C24545",
-        "card_bg":     "#F8FAFC",
+        "mask": "#7C3AED",
+        "mask_fill": "rgba(124,58,237,0.06)",
+        "spurious": "#C24545",
+        "guard": "rgba(176,124,20,0.06)",
+        "guard_line": "rgba(176,124,20,0.30)",
+        "link_good": "#188A5E",
+        "link_warn": "#B07C14",
+        "link_bad": "#C24545",
+        "card_bg": "#F8FAFC",
         "card_border": "#D5DCE6",
     },
 }
@@ -99,15 +99,15 @@ _COLORS = {
 _SYSTEM_LABELS = {
     "SINGLE_SPACE_STATION": "Space Station",
     "SINGLE_EARTH_STATION": "Earth Station",
-    "MSS_SS":   "MSS Space Station",
-    "MSS_D2D":  "MSS D2D",
-    "HAPS":     "HAPS",
-    "FSS_SS":   "FSS Space Station",
-    "FSS_ES":   "FSS Earth Station",
-    "EESS_SS":  "EESS Space Station",
-    "METSAT_SS":"MetSat Space Station",
-    "RNS":      "RNS",
-    "RAS":      "RAS",
+    "MSS_SS": "MSS Space Station",
+    "MSS_D2D": "MSS D2D",
+    "HAPS": "HAPS",
+    "FSS_SS": "FSS Space Station",
+    "FSS_ES": "FSS Earth Station",
+    "EESS_SS": "EESS Space Station",
+    "METSAT_SS": "MetSat Space Station",
+    "RNS": "RNS",
+    "RAS": "RAS",
 }
 
 
@@ -324,6 +324,7 @@ class SpectrumWidget(QWidget):
             pass
 
     def schedule_render(self, _=None):
+        """Schedule the render."""
         self._debounce_timer.start(self._DEBOUNCE_MS)
 
     # ── Data extraction from GUI state ─────────────────────────────
@@ -704,5 +705,6 @@ class SpectrumWidget(QWidget):
                 pass
 
     def closeEvent(self, event):
+        """Close the event."""
         self._cleanup_tmp()
         super().closeEvent(event)
