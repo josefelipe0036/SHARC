@@ -234,6 +234,10 @@ class TestIaPathLossSimulation(unittest.TestCase):
             self.assertEqual(imt["ai_calls"], 4)
             self.assertIn("audit", imt)
             self.assertTrue(os.path.exists(os.path.join(tmp, "out", "ia_path_loss_imt.pt")))
+            # the visual report: CDFs of the AI and of the real model
+            self.assertEqual(imt["figure"], "ia_path_loss_imt.png")
+            with open(os.path.join(tmp, "out", "ia_path_loss_imt.png"), "rb") as f:
+                self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
             # the results of the AI snapshots are there and finite
             sinr = np.loadtxt(os.path.join(tmp, "out", "imt_dl_sinr.csv"), delimiter=",", skiprows=1)
             self.assertTrue(np.all(np.isfinite(sinr)))

@@ -206,6 +206,7 @@ class _ModelWrapper:
         self.standardizer = None
         self.validation = None
         self.audit_gen, self.audit_ref = [], []
+        self.check_samples = None  # (AI, real) on the check snapshots, for the figure
         self.t_real, self.n_real = 0.0, 0
         self.t_ai, self.n_ai = 0.0, 0
         self.t_train = 0.0
@@ -412,6 +413,10 @@ class _ModelWrapper:
                 check = val
         y_val_gen = self._draw(X[check], gen)
         self.validation = compare(y_val_gen, y[check])
+        keep = slice(None) if check.sum() <= 200000 else np.random.default_rng(0).choice(
+            int(check.sum()), 200000, replace=False)
+        self.check_samples = (np.asarray(y_val_gen)[keep].astype(np.float32),
+                              np.asarray(y[check])[keep].astype(np.float32))
         if self.bias is not None:
             self.validation["bias_correction_db"] = self.bias.state()["shift"]
         # percentile errors are judged against the sampling noise of the check set:
@@ -467,6 +472,59 @@ class _ModelWrapper:
             self.manager.say(msg + " -> using the AI from now on")
 
     # ----------------------------------------------------------------- report
+    def figure(self, out_dir):
+        """Draw ia_path_loss_<name>.png: CDFs of the AI and of the real model.
+
+        Left: whole CDF; right: lower tail in log scale (low loss = high
+        interference). Curves: check snapshots (end of training) and, with
+        audit_every > 0, the audit during the run. Returns the file, or None
+        when there is nothing to draw.
+        """
+        series = []
+        if self.check_samples is not None:
+            series.append(("verificação", *self.check_samples))
+        if self.audit_ref:
+            series.append(("auditoria", np.concatenate(self.audit_gen), np.concatenate(self.audit_ref)))
+        if not series:
+            return None
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
+
+        fig = Figure(figsize=(12, 4.6), dpi=110)
+        FigureCanvasAgg(fig)
+        axes = fig.subplots(1, 2)
+        styles = {"verificação": ("#1F4E79", "#D1495B"), "auditoria": ("#2E7D5B", "#E08A1E")}
+        for label, gen, ref in series:
+            c_ref, c_gen = styles[label]
+            for ax in axes:
+                for v, color, ls, who in ((ref, c_ref, "-", "modelo real"), (gen, c_gen, "--", "IA")):
+                    s = np.sort(np.asarray(v, dtype=float))
+                    ax.plot(s, np.arange(1, len(s) + 1) / len(s), color=color, ls=ls, lw=2,
+                            label=f"{who} ({label}, {len(s)} percursos)")
+        all_ref = np.concatenate([np.asarray(s[2], dtype=float) for s in series])
+        axes[0].set_title("CDF do path loss", loc="left")
+        axes[1].set_yscale("log")
+        axes[1].set_ylim(1e-3, 1)
+        axes[1].set_xlim(None, np.percentile(all_ref, 50))
+        axes[1].set_title("Cauda inferior (interferência alta)", loc="left")
+        for ax in axes:
+            ax.set_xlabel("Path loss [dB]")
+            ax.set_ylabel("CDF")
+            ax.grid(alpha=0.3, which="both")
+        axes[0].legend(fontsize=7, loc="lower right")
+        v = self.validation or {}
+        resumo = (f"{type(self.prop).__name__} [{self.name}] · modo final: {self.mode}"
+                  + (f" ({self.reason})" if self.reason else "")
+                  + (f" · verificação: W1 {v['w1_db']:.3f} dB, viés {v['mean_error_db']:+.2f} dB" if v else ""))
+        if self.audit_ref:
+            a = compare(series[-1][1], series[-1][2])
+            resumo += f" · auditoria: W1 {a['w1_db']:.3f} dB, viés {a['mean_error_db']:+.2f} dB"
+        fig.suptitle(resumo, fontsize=9)
+        fig.tight_layout()
+        path = Path(out_dir) / f"ia_path_loss_{self.name}.png"
+        fig.savefig(path)
+        return path
+
     def report(self):
         r = {
             "mode": self.mode,
@@ -597,6 +655,15 @@ class IaPathLoss:
         if out_dir is None:
             return
         out_dir = Path(out_dir)
+        if self.cfg.report_figures:
+            for w in self.wrappers:
+                try:
+                    fig_file = w.figure(out_dir)
+                except Exception as exc:  # a figure must never break the results
+                    logger.warning("AI path loss [%s]: could not draw the figure: %r", w.name, exc)
+                    fig_file = None
+                if fig_file is not None:
+                    rep["models"][w.name]["figure"] = fig_file.name
         with open(out_dir / "ia_path_loss_report.json", "w") as f:
             json.dump(rep, f, indent=1)
         if self.cfg.save_models:

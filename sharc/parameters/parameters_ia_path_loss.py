@@ -84,6 +84,9 @@ class ParametersIaPathLoss(ParametersBase):
     seed: int = 0
     # Save the trained models (.pt) next to the results
     save_models: bool = True
+    # Draw ia_path_loss_<imt|system>.png next to the results: CDFs of the AI and of
+    # the real model on the check snapshots and, with audit_every > 0, the audit
+    report_figures: bool = True
 
     def validate(self, ctx: str):
         """Check the values of the AI path loss parameters."""

@@ -61,6 +61,8 @@ três matrizes) ficam com o modelo real automaticamente.
 - `ia_path_loss_report.json`: para cada modelo, o modo final (`ai` ou `real`) e o motivo, as
   entradas usadas, as amostras e o tempo de treino, as medidas de validação, as medidas da
   auditoria, o tempo por chamada (real e IA) e o tempo economizado estimado.
+- `ia_path_loss_imt.png` e `ia_path_loss_system.png`: CDFs da IA e do modelo real (verificação e
+  auditoria), com a cauda inferior em escala log (`report_figures: true`).
 - `ia_path_loss_imt.pt` e `ia_path_loss_system.pt`: modelos treinados (`save_models: true`).
 
 ## Terreno real por enlace (P.452)
@@ -107,3 +109,4 @@ repositório.
 | `max_epochs`, `patience`, `batch_size`, `learning_rate` | 200, 12, 2048, 0.003 | Treino |
 | `seed` | 0 | Semente do treino e da subamostragem |
 | `save_models` | `true` | Salva os modelos `.pt` |
+| `report_figures` | `true` | Gera as figuras `ia_path_loss_*.png` |

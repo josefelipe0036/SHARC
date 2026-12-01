@@ -126,6 +126,7 @@ Todos ficam em `general.ia_path_loss`:
 | `max_epochs`, `patience`, `batch_size`, `learning_rate` | 200, 12, 2048, 0.003 | Treino |
 | `seed` | 0 | Semente do treino |
 | `save_models` | `true` | Salva os modelos treinados (`.pt`) junto dos resultados |
+| `report_figures` | `true` | Gera `ia_path_loss_imt.png` e `ia_path_loss_system.png` com as CDFs da IA e do modelo real |
 
 ---
 
@@ -140,6 +141,10 @@ Além dos CSVs de sempre:
   - `real_time_per_call_s` e `ai_time_per_call_s`: o tempo por chamada;
   - `estimated_time_saved_s`: o tempo economizado, já descontando o treino;
   - `used_features`: as entradas que a IA usou.
+- **`ia_path_loss_imt.png`** e **`ia_path_loss_system.png`**: o relatório visual. Cada figura mostra a
+  CDF do path loss da IA e a do modelo real (à esquerda) e a cauda inferior em escala log (à
+  direita), nos snapshots de verificação e, com `audit_every > 0`, na auditoria. O título resume o
+  modo final e os erros. Basta abrir a imagem para ver se as curvas se sobrepõem.
 - **`ia_path_loss_imt.pt`** e **`ia_path_loss_system.pt`**: os modelos treinados, que podem ser
   reaproveitados (seção 6).
 
