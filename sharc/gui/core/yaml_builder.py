@@ -293,6 +293,39 @@ def _get_mss_dc_data(app_state):
     return data if isinstance(data, dict) else {}
 
 
+def _ia_path_loss_block(g_gen):
+    """general.ia_path_loss from the AI path loss fields; None when the mode is off.
+
+    Off, the YAML stays exactly as before (no block). See manual_ia.md.
+    """
+    if not _as_bool(g_gen("ia_enabled")):
+        return None
+
+    def as_int(key, default):
+        value = _num_or_str(g_gen(key))
+        try:
+            return int(float(value))
+        except (TypeError, ValueError):
+            return default
+
+    apply_to = str(g_gen("ia_apply_to") or "both").strip().lower()
+    block = {
+        "enabled": True,
+        "train_snapshots": as_int("ia_train_snapshots", 1000),
+        "apply_to": apply_to if apply_to in ("both", "imt", "system") else "both",
+        "only_if_faster": _as_bool(g_gen("ia_only_if_faster")),
+        "audit_every": as_int("ia_audit_every", 0),
+        "ensemble_size": as_int("ia_ensemble_size", 3),
+        "absolute_position": _as_bool(g_gen("ia_absolute_position")),
+        "hidden_units": as_int("ia_hidden_units", 64),
+        "report_figures": _as_bool(g_gen("ia_report_figures")),
+    }
+    pretrained = str(g_gen("ia_pretrained_dir") or "").strip()
+    if pretrained:
+        block["pretrained_dir"] = pretrained
+    return block
+
+
 def build_yaml_structure(app_state):
     """
     Constrói o dicionário completo do YAML extraindo os dados em tempo real.
@@ -320,6 +353,9 @@ def build_yaml_structure(app_state):
         "enable_adjacent_channel": _as_bool(g_gen("var_adj")),
         "enable_cochannel": _as_bool(g_gen("var_coch")),
     }
+    ia_block = _ia_path_loss_block(g_gen)
+    if ia_block:
+        general["ia_path_loss"] = ia_block
 
     # --- 2. Topology (IMT) ---
     topo_type = _normalize_topology_type(g_imt("topo_type"))

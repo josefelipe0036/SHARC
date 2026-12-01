@@ -131,6 +131,18 @@ class AppState(QObject):
         self.var_adj = self._add(False, bool)
         self.var_coch = self._add(True, bool)
 
+        # --- AI path loss mode (general.ia_path_loss, see manual_ia.md) ---
+        self.ia_enabled = self._add(False, bool)
+        self.ia_train_snapshots = self._add("1000")
+        self.ia_apply_to = self._add("both")
+        self.ia_only_if_faster = self._add(True, bool)
+        self.ia_audit_every = self._add("0")
+        self.ia_ensemble_size = self._add("3")
+        self.ia_absolute_position = self._add(False, bool)
+        self.ia_hidden_units = self._add("64")
+        self.ia_pretrained_dir = self._add("")
+        self.ia_report_figures = self._add(True, bool)
+
         # --- IMT (International Mobile Telecommunications) ---
         self.imt_min_sep = self._add("35")
         self.imt_interfered = self._add(False, bool)

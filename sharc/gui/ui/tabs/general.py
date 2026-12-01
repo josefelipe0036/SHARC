@@ -23,6 +23,11 @@ from ui.tabs.assets.general_tab.variable_editor import VariableEditor
 from ui.tabs.assets.general_tab.general_tools import parse_list_safe
 from ui.tabs.assets.ses_tab.ses_persistence import SESPersistence
 
+# AppState variables of the AI path loss mode (general.ia_path_loss), saved in the presets
+_IA_VARS = ("ia_enabled", "ia_train_snapshots", "ia_apply_to", "ia_only_if_faster", "ia_audit_every",
+            "ia_ensemble_size", "ia_absolute_position", "ia_hidden_units", "ia_pretrained_dir",
+            "ia_report_figures")
+
 GUI_SYSTEM_TYPES = [
     "SINGLE_EARTH_STATION",
     "SINGLE_SPACE_STATION",
@@ -380,6 +385,8 @@ class GeneralTab(QWidget):
         chan.addWidget(self.cb_adj, 1, 0)
         main_layout.addWidget(chan_group)
 
+        main_layout.addWidget(self._build_ia_group())
+
         out_group = QGroupBox("Output")
         out = QGridLayout(out_group)
         out.addWidget(QLabel("Output Dir"), 0, 0)
@@ -456,7 +463,97 @@ class GeneralTab(QWidget):
         bot_layout.addStretch()
         main_layout.addLayout(bot_layout)
 
+    def _build_ia_group(self):
+        """Group 'AI path loss (optional)': general.ia_path_loss (see manual_ia.md)."""
+        import importlib.util
+
+        group = QGroupBox("AI path loss (optional)")
+        grid = QGridLayout(group)
+        self.cb_ia = QCheckBox("Enable AI path loss")
+        self.cb_ia.setToolTip(
+            "The first 'Training snapshots' run the real propagation models; a small AI is trained on\n"
+            "them, checked, and draws the path loss of the remaining snapshots. If it fails the check or\n"
+            "is not faster, the real models are kept. Useful for slow models (P.452, terrain).")
+        grid.addWidget(self.cb_ia, 0, 0)
+
+        self.e_ia_train = QLineEdit()
+        self.e_ia_train.setToolTip("Snapshots simulated with the real models and used for training.")
+        self.cb_ia_apply = QComboBox()
+        self.cb_ia_apply.addItems(["both", "imt", "system"])
+        self.cb_ia_apply.setToolTip("Propagation models replaced: IMT <-> IMT ('imt'), IMT <-> system ('system').")
+        self.e_ia_audit = QLineEdit()
+        self.e_ia_audit.setToolTip("Every N AI snapshots, also run the real model to measure the error (0 = off).")
+        self.e_ia_ensemble = QLineEdit()
+        self.e_ia_ensemble.setToolTip("Flows trained with different seeds (3 makes the result less seed-dependent).")
+        self.e_ia_hidden = QLineEdit()
+        self.e_ia_hidden.setToolTip("Units per layer of the network (128 for real terrain).")
+        self.cb_ia_faster = QCheckBox("Only where faster")
+        self.cb_ia_faster.setToolTip("Keep the real model when the AI would not be faster (FSPL, UMa, UMi...).")
+        self.cb_ia_abs = QCheckBox("Use station positions")
+        self.cb_ia_abs.setToolTip("Give the AI where the stations are, not only the distance (needed with terrain).")
+        self.cb_ia_fig = QCheckBox("Report figures")
+        self.cb_ia_fig.setToolTip("Write ia_path_loss_*.png (CDFs of the AI and of the real model) with the results.")
+        self.e_ia_pre = QLineEdit()
+        self.e_ia_pre.setPlaceholderText("optional: folder with ia_path_loss_*.pt")
+        self.e_ia_pre.setToolTip("Models trained in an earlier run of the same scenario: nothing is trained.")
+        btn_pre = QPushButton("Browse")
+        btn_pre.clicked.connect(self._pick_ia_pretrained)
+
+        # one "label | field" per row, like the other groups of this page
+        rows = [("Training snapshots", self.e_ia_train), ("Apply to", self.cb_ia_apply),
+                ("Audit every", self.e_ia_audit), ("Ensemble size", self.e_ia_ensemble),
+                ("Hidden units", self.e_ia_hidden)]
+        for r, (label, widget) in enumerate(rows, start=1):
+            grid.addWidget(QLabel(label), r, 0)
+            grid.addWidget(widget, r, 1)
+        r = len(rows) + 1
+        for cb in (self.cb_ia_faster, self.cb_ia_abs, self.cb_ia_fig):
+            grid.addWidget(cb, r, 0)
+            r += 1
+        grid.addWidget(QLabel("Pretrained models"), r, 0)
+        pre = QHBoxLayout()
+        pre.addWidget(self.e_ia_pre)
+        pre.addWidget(btn_pre)
+        grid.addLayout(pre, r, 1)
+
+        self.lbl_ia_torch = QLabel(
+            "PyTorch is not installed: the AI mode needs it (python install.py --ia, see manual_ia.md).")
+        self.lbl_ia_torch.setObjectName("StatusMsg")
+        self.lbl_ia_torch.setWordWrap(True)
+        self.lbl_ia_torch.setVisible(importlib.util.find_spec("torch") is None)
+        grid.addWidget(self.lbl_ia_torch, r + 1, 0, 1, 2)
+
+        self._ia_fields = [self.e_ia_train, self.cb_ia_apply, self.e_ia_audit, self.e_ia_ensemble,
+                           self.e_ia_hidden, self.cb_ia_faster, self.cb_ia_abs, self.cb_ia_fig,
+                           self.e_ia_pre, btn_pre]
+        self.cb_ia.toggled.connect(self._toggle_ia_fields)
+        return group
+
+    @Slot(bool)
+    def _toggle_ia_fields(self, enabled):
+        """Enable the AI path loss fields only while the mode is on."""
+        for w in self._ia_fields:
+            w.setEnabled(bool(enabled))
+
+    def _pick_ia_pretrained(self):
+        """Choose the folder with the pretrained AI models."""
+        d = QFileDialog.getExistingDirectory(self, "Folder with ia_path_loss_*.pt")
+        if d:
+            self.app.ia_pretrained_dir.set(d)
+
     def _setup_connections(self):
+        self._bind_var(self.cb_ia, self.app.ia_enabled)
+        self._bind_var(self.e_ia_train, self.app.ia_train_snapshots)
+        self._bind_var(self.cb_ia_apply, self.app.ia_apply_to)
+        self._bind_var(self.e_ia_audit, self.app.ia_audit_every)
+        self._bind_var(self.e_ia_ensemble, self.app.ia_ensemble_size)
+        self._bind_var(self.e_ia_hidden, self.app.ia_hidden_units)
+        self._bind_var(self.cb_ia_faster, self.app.ia_only_if_faster)
+        self._bind_var(self.cb_ia_abs, self.app.ia_absolute_position)
+        self._bind_var(self.cb_ia_fig, self.app.ia_report_figures)
+        self._bind_var(self.e_ia_pre, self.app.ia_pretrained_dir)
+        self._toggle_ia_fields(self.cb_ia.isChecked())
+
         self._bind_var(self.e_seed, self.app.var_seed)
         self._bind_var(self.e_snaps, self.app.var_snaps)
         self._bind_var(self.cb_sys, self.app.var_system)
@@ -793,6 +890,7 @@ class GeneralTab(QWidget):
             "overwrite": self.app.var_overwrite.get(),
             "adj_channel": self.app.var_adj.get(),
             "co_channel": self.app.var_coch.get(),
+            "ia_path_loss": {k: getattr(self.app, k).get() for k in _IA_VARS},
             "variables_table": table_data,
         }
         fpath, _ = QFileDialog.getSaveFileName(self, "Save Preset", "", "JSON Files (*.json)")
@@ -820,6 +918,9 @@ class GeneralTab(QWidget):
         self.app.var_overwrite.set(data.get("overwrite", False))
         self.app.var_adj.set(data.get("adj_channel", False))
         self.app.var_coch.set(data.get("co_channel", False))
+        for k, v in (data.get("ia_path_loss") or {}).items():
+            if k in _IA_VARS:
+                getattr(self.app, k).set(v)
 
         self.var_table.setRowCount(0)
         for row in data.get("variables_table", []):

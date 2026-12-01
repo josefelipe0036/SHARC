@@ -66,7 +66,12 @@ Não precisa de GPU.
 
 ## 3. Uso rápido
 
-Acrescente o bloco `ia_path_loss` dentro de `general:` no YAML do cenário:
+**Na interface gráfica:** aba **General Settings**, grupo **AI path loss (optional)**. Marque
+"Enable AI path loss" e ajuste os campos (cada um tem uma dica ao passar o mouse). O YAML gerado
+ganha o bloco `ia_path_loss`, e os campos são salvos nos projetos `.sharc` e nos presets. Se o
+PyTorch não estiver instalado, o grupo mostra um aviso.
+
+**No YAML:** acrescente o bloco `ia_path_loss` dentro de `general:`:
 
 ```yaml
 general:
