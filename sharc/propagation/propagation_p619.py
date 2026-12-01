@@ -345,6 +345,11 @@ class PropagationP619(Propagation):
 
         distance = station_a.geom.get_3d_distance_to(station_b.geom)
         masked_distance = path.mtx_to_masked(distance)
+        if masked_distance.size == 0:
+            # No active path: e.g. the space station is below the horizon of
+            # every earth station (PropagationPath masks those paths). Every
+            # loss is "no path" (NaN), as for the other masked paths.
+            return path.from_masked_mtx(np.empty(0))
         masked_frequency = frequency * np.ones_like(masked_distance)
 
         # Elevation angles seen from the station on Earth.
