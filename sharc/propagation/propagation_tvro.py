@@ -269,9 +269,20 @@ class PropagationTvro(Propagation):
             frequency=frequency,
         )
 
+        # get_path_loss passes per-path 1-D vectors (distance, frequency and
+        # height all have one entry per active path), so the height must be
+        # used element-wise. Only the legacy matrix form (distance of shape
+        # (n_a, n_b) with one height per row station) needs a column axis.
+        # Adding it to a 1-D height turned the clutter loss into an (N, N)
+        # outer product and broke the boolean indexing below.
+        height = np.asarray(height, dtype=float)
+        if height.ndim == 1 and np.ndim(distance_3D) == 2:
+            height = height[:, np.newaxis]
+
         f_fc = .25 + .375 * (1 + np.tanh(7.5 * (frequency / 1000 - .5)))
         clutter_loss = 10.25 * f_fc * np.exp(-self.d_k) * \
-            (1 - np.tanh(6 * (height[:, np.newaxis] / self.h_a - .625))) - .33
+            (1 - np.tanh(6 * (height / self.h_a - .625))) - .33
+        clutter_loss = np.broadcast_to(clutter_loss, np.shape(distance_3D))
 
         loss = free_space_path_loss.copy()
 
