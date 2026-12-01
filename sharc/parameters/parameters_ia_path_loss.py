@@ -66,8 +66,10 @@ class ParametersIaPathLoss(ParametersBase):
 
     # Model and training
     # Number of flows trained with different seeds; each draw comes from one of them
-    # at random. Reduces the small bias of the mean level of a single flow (each
-    # extra member adds one training time).
+    # at random. It barely changes the average error, but makes the result much
+    # less dependent on the seed: on UMa, UMi and P.452, 3 flows cut the spread of
+    # W1 between trainings 3-5x and the worst P1 tail error by half (see
+    # ia_pathloss/RESULTADOS_ENSEMBLE.md). Each extra member adds one training time.
     ensemble_size: int = 3
     # Correct the mean level of the AI with half of the validation snapshots (the
     # other half checks the corrected model). Removed a -0.23 dB bias on UMi.

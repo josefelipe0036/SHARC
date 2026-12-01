@@ -99,7 +99,7 @@ repositório.
 | `max_train_samples` | 500000 | Amostras guardadas por modelo |
 | `absolute_position` | `false` | Usa x e y absolutos das duas estações como entrada |
 | `position_fourier_periods_km` | `"48,24,12,6"` | Com `absolute_position`: períodos [km] dos senos e cossenos da posição de cada estação (resolução espacial do mapa de perdas). `""` usa só x, y |
-| `ensemble_size` | 3 | Quantos fluxos (sementes diferentes) treinar; cada sorteio vem de um deles |
+| `ensemble_size` | 3 | Quantos fluxos (sementes diferentes) treinar; cada sorteio vem de um deles. Reduz a dependência da semente (`ia_pathloss/RESULTADOS_ENSEMBLE.md`) |
 | `bias_correction` | `true` | Corrige o nível médio com metade da validação (só se o desvio for maior que 2 erros-padrão); a outra metade faz a verificação |
 | `max_w1_db` | 0.5 | Limite de W₁ na validação [dB] |
 | `max_percentile_error_db` | 1.0 | Limite do erro de percentil na validação [dB], somado a 2 erros-padrão do percentil (ruído de amostragem, por bootstrap) |

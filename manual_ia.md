@@ -116,7 +116,7 @@ Todos ficam em `general.ia_path_loss`:
 | `absolute_position` | `false` | Dá à IA a posição x, y das estações, e não só a distância. Necessário com terreno |
 | `position_fourier_periods_km` | `"48,24,12,6"` | Com `absolute_position`: escalas [km] em que a IA enxerga variações do lugar |
 | `max_train_samples` | 500000 | Máximo de amostras guardadas por modelo (controla a memória) |
-| `ensemble_size` | 3 | Quantas redes treinar (com sementes diferentes); cada sorteio vem de uma delas |
+| `ensemble_size` | 3 | Quantas redes treinar (com sementes diferentes); cada sorteio vem de uma delas. Com 3, o resultado depende muito menos da semente (dispersão 3 a 5 vezes menor, pior erro de cauda pela metade; veja `ia_pathloss/RESULTADOS_ENSEMBLE.md`). Use 1 só em testes rápidos |
 | `bias_correction` | `true` | Corrige o nível médio da IA com metade da validação |
 | `max_w1_db` | 0.5 | Limite de W₁ (área entre as CDFs) na verificação [dB] |
 | `max_percentile_error_db` | 1.0 | Limite do erro dos percentis 1/5/50/95/99 [dB], somado ao ruído de amostragem |
