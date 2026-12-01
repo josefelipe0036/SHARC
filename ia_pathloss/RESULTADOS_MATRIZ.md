@@ -51,7 +51,8 @@ Data: 1º de dezembro de 2026 · branch `sharc_ia` · CPU de 4 núcleos, sem GPU
 | P452_clutter_IMT_vitima | IMT ↔ sistema | P.452 | IA aprovada | 0.079 | -0.07 | -0.01 / -0.16 | 408.4 / 5.0 | **sim** |
 | P452_p_fixo_sem_clutter | IMT ↔ sistema | P.452 | IA aprovada | 0.002 | +0.00 | +0.01 / -0.00 | 157.9 / 3.2 | **sim** |
 | P452_clutter_26GHz | IMT ↔ sistema | P.452 | IA aprovada | 0.157 | +0.03 | +0.16 / +0.22 | 85.9 / 3.9 | **sim** |
-| P452_terreno_por_enlace | IMT ↔ sistema | P.452 | IA aprovada | 0.333 | -0.11 | **-2.30** / -0.50 | 212.2 / 3.9 | **sim** |
+| P452_terreno_por_enlace (1 fluxo) | IMT ↔ sistema | P.452 | IA aprovada | 0.333 | -0.11 | **-2.30** / -0.50 | 212.2 / 3.9 | **sim** |
+| P452_terreno_por_enlace (3 fluxos) | IMT ↔ sistema | P.452 | IA aprovada | 0.240 | -0.12 | -1.65 / -0.12 | 102.4 / 4.3 | **sim** |
 | TerrestrialSimple | IMT ↔ sistema | TerrestrialSimple | IA aprovada | 0.147 | -0.04 | +0.02 / +0.12 | 0.7 / 2.9 | não (IA mais lenta) |
 | TVRO-URBAN | IMT ↔ sistema | TVRO | IA aprovada (*) | 0.117 | +0.00 | +0.29 / -0.54 | 0.5 / 3.2 | não (IA mais lenta) |
 | P619_espacial (700 de treino) | IMT ↔ sistema | P.619 | modelo real (validação pequena demais: 386 percursos, erro-padrão da média 0,41 dB) | — | — | — / — | 28.2 / 2.5 | — |
@@ -86,12 +87,11 @@ Descrição dos cenários:
    (85 a 408 ms do modelo real contra 3 a 5 ms). Nos modelos baratos (FSPL, UMa, UMi, ABG,
    TerrestrialSimple, TVRO), a IA é mais lenta que o próprio modelo, e o `only_if_faster`
    (ligado por padrão) mantém o modelo real. É o comportamento certo.
-3. **Terreno real:** aprovado, mas é o caso mais difícil. A cauda inferior (P1) ficou 2,3 dB
-   abaixo, ou seja, a IA prevê algumas perdas menores que o real, o que superestima a
-   interferência (erro conservador). Com 1 fluxo e 700 snapshots, falta resolução espacial. No
-   teste dedicado (`terreno_real.py`, 900 snapshots, rede de 128 neurônios), o erro por lugar
-   chegou a 0,86 dB. Para uso real com terreno: mais snapshots de treino, `hidden_units: 128` e
-   `ensemble_size: 3`.
+3. **Terreno real:** aprovado, mas é o caso mais difícil. Com 1 fluxo, a cauda inferior (P1)
+   ficou 2,3 dB abaixo: a IA previa algumas perdas menores que o real, o que superestima a
+   interferência (erro conservador). Com o ensemble de 3, que é o padrão, o erro cai para
+   −1,65 dB, no limite do ruído de amostragem da auditoria (±1,6 dB). O erro por lugar chega ao
+   piso do SHARC. Detalhes em `RESULTADOS_TERRENO_CAUDA.md`.
 4. **INDOOR:** a IA reprova na verificação mesmo com a posição como entrada. A perda depende de
    estar no mesmo prédio e de paredes, que a geometria (distâncias e posições) não descreve bem.
    O SHARC volta para o modelo real automaticamente.

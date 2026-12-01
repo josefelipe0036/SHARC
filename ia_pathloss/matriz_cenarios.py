@@ -146,7 +146,7 @@ CENARIOS = {
                            lambda: _freq(_canal_es(s3(), "P452"), 26000, 200), {}),
     "P452_terreno_por_enlace": ("P.452 sobre o terreno real de cada enlace (ROEN)", lambda: s4(),
                                 {"absolute_position": True, "hidden_units": 128,
-                                 "validation_fraction": 0.2}),
+                                 "validation_fraction": 0.2, "ensemble_size": 3}),
     "TerrestrialSimple": ("TerrestrialSimple, BS -> estacao terrena",
                           lambda: _canal_es(s3(), "TerrestrialSimple"), {}),
     "TVRO-URBAN": ("TVRO urbano, BS -> estacao terrena", lambda: _canal_es(s3(), "TVRO-URBAN"), {}),
