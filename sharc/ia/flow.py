@@ -16,6 +16,8 @@ import torch.nn.functional as F
 
 _MIN_BIN = 1e-3
 _MIN_DERIV = 1e-3
+# lower bound of optimizer steps per epoch (see train_flow)
+MIN_STEPS_PER_EPOCH = 50
 
 
 def rq_spline(x, w_un, h_un, d_un, bound, inverse):
@@ -216,12 +218,18 @@ def train_flow(flow, c_fit, y_fit, c_val, y_val, *, max_epochs, patience, batch_
 
     Returns the validation negative log-likelihood per epoch; the flow ends with the
     weights of the best epoch.
+
+    Small training sets get smaller batches, so that every epoch makes at least
+    MIN_STEPS_PER_EPOCH optimizer steps: with ~7 000 samples and batches of 2 048,
+    an epoch was 4 steps and early stopping ended the training after ~50 steps,
+    far from converged (P.619 with ~10 active BSs per snapshot).
     """
     torch.manual_seed(seed)
     opt = torch.optim.Adam(flow.parameters(), lr=learning_rate)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=4)
     best, best_state, stale, history = np.inf, None, 0, []
     n = len(y_fit)
+    batch_size = int(max(32, min(batch_size, math.ceil(n / MIN_STEPS_PER_EPOCH))))
     for _ in range(max_epochs):
         flow.train()
         perm = torch.randperm(n)

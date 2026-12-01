@@ -167,6 +167,37 @@ class TestPerLinkTerrain(unittest.TestCase):
 
 
 @unittest.skipIf(torch is None, "PyTorch is not installed")
+class TestQualityGateNeedsEnoughPaths(unittest.TestCase):
+    """The check cannot certify the AI with too few validation paths."""
+
+    def test_small_validation_keeps_the_real_model(self):
+        """~100 validation paths: the mean alone is uncertain by ~1.5 dB, so the real model stays."""
+        from sharc.model import Model
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(SCENARIO) as f:
+                text = f.read()
+            text = text.replace("num_snapshots: 10000", "num_snapshots: 10")
+            text = re.sub(r"output_dir: '[^']*'", f"output_dir: '{tmp}/out/'", text)
+            text = re.sub(r"(  output_dir_prefix: \S+\n)", lambda m: m.group(1) + (
+                "  ia_path_loss:\n    enabled: true\n    train_snapshots: 8\n    max_epochs: 2\n"
+                "    max_train_samples: 800\n    ensemble_size: 1\n    apply_to: imt\n"), text)
+            param_file = os.path.join(tmp, "scenario.yaml")
+            with open(param_file, "w") as f:
+                f.write(text)
+            model = Model()
+            model.set_param_file(param_file)
+            model.initialize()
+            while not model.is_finished():
+                model.snapshot()
+            model.finalize()
+            with open(os.path.join(tmp, "out", "ia_path_loss_report.json")) as f:
+                imt = json.load(f)["models"]["imt"]
+        self.assertEqual(imt["mode"], "real")
+        self.assertIn("too few validation paths", imt["reason"])
+        self.assertGreater(imt["validation"]["mean_standard_error_db"], 0.25)
+
+
+@unittest.skipIf(torch is None, "PyTorch is not installed")
 class TestIaPathLossSimulation(unittest.TestCase):
     """The AI mode inside a full SHARC run."""
 

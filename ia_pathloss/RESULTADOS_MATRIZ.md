@@ -54,11 +54,12 @@ Data: 1º de dezembro de 2026 · branch `sharc_ia` · CPU de 4 núcleos, sem GPU
 | P452_terreno_por_enlace | IMT ↔ sistema | P.452 | IA aprovada | 0.333 | -0.11 | **-2.30** / -0.50 | 212.2 / 3.9 | **sim** |
 | TerrestrialSimple | IMT ↔ sistema | TerrestrialSimple | IA aprovada | 0.147 | -0.04 | +0.02 / +0.12 | 0.7 / 2.9 | não (IA mais lenta) |
 | TVRO-URBAN | IMT ↔ sistema | TVRO | IA aprovada (*) | 0.117 | +0.00 | +0.29 / -0.54 | 0.5 / 3.2 | não (IA mais lenta) |
-| P619_espacial | — | — | **erro do SHARC** (P.619, `freq_set.item()`) | — | — | — | — | — |
+| P619_espacial (700 de treino) | IMT ↔ sistema | P.619 | modelo real (validação pequena demais: 386 percursos, erro-padrão da média 0,41 dB) | — | — | — / — | 28.2 / 2.5 | — |
+| P619_espacial (3 000 de treino) | IMT ↔ sistema | P.619 | IA aprovada | 0.274 | -0.27 | -0.68 / -0.27 | 11.4 / 2.4 | **sim** |
 
-(*) O TVRO e o uplink só rodaram com as correções de dois bugs do SHARC que as tarefas paralelas
-deixaram nesta pasta (`propagation_tvro.py` e `simulation_uplink.py`), ainda **sem commit**. Sem
-elas, os dois cenários de uplink e o TVRO falham, com ou sem IA.
+(*) O TVRO e o uplink rodam com as correções de dois bugs do SHARC feitas depois da primeira
+versão deste documento (commits `3876416e` e `0b546e6d`). Sem elas, os dois cenários de uplink e o
+TVRO falhavam, com ou sem IA.
 
 Descrição dos cenários:
 
@@ -74,7 +75,7 @@ Descrição dos cenários:
 | P452_clutter_26GHz | P.452 + clutter a 26 GHz |
 | P452_terreno_por_enlace | P.452 sobre o relevo SRTM de cada enlace, em volta do ROEN (`per_link_terrain`) |
 | TerrestrialSimple, TVRO-URBAN | Outros modelos do enlace BS → estação terrena |
-| P619_espacial | IMT → estação espacial com P.619 |
+| P619_espacial | IMT → estação espacial geoestacionária, visível a 65° de elevação, com P.619. Só cerca de 10 BSs ativas por snapshot |
 
 ## O que os resultados mostram
 
@@ -94,11 +95,24 @@ Descrição dos cenários:
 4. **INDOOR:** a IA reprova na verificação mesmo com a posição como entrada. A perda depende de
    estar no mesmo prédio e de paredes, que a geometria (distâncias e posições) não descreve bem.
    O SHARC volta para o modelo real automaticamente.
-5. **Bugs do SHARC encontrados** (independentes da IA):
-   - P.619 falha em `propagation_p619.py`, em `freq_set.item()`, nesse arranjo;
-   - uplink com todas as BSs ativas falhava em `calculate_sinr` (correção em andamento numa tarefa
-     paralela);
-   - TVRO falhava em `get_loss_macrocell` (correção em andamento numa tarefa paralela).
+5. **P.619 e poucos percursos por snapshot:** com cerca de 10 BSs ativas por snapshot, 700
+   snapshots de treino dão só cerca de 7 mil amostras. Isso revelou duas falhas da IA, já corrigidas:
+   - **treino curto demais:** com lotes de 2 048, uma época tinha 4 passos de gradiente, e a parada
+     antecipada encerrava o treino com cerca de 50 passos. Agora o lote diminui para garantir pelo
+     menos 50 passos por época;
+   - **verificação sem poder estatístico:** com 386 percursos, a validação mediu W₁ de 0,17 dB, mas a
+     auditoria mostrou 0,72 dB (viés de −0,69 dB). O erro-padrão da média sozinho (0,41 dB) já era
+     maior que a tolerância. Agora a verificação exige erro-padrão da média de no máximo metade de
+     `max_w1_db`; senão, mantém o modelo real e diz para aumentar `train_snapshots`.
+
+   Com 3 000 snapshots de treino, a IA do P.619 é aprovada e a auditoria confirma (W₁ de 0,27 dB),
+   com ganho de 4,7× por chamada.
+6. **Bugs do SHARC encontrados e corrigidos** (independentes da IA):
+   - P.619 quebrava (`freq_set.item()`) quando o satélite estava abaixo do horizonte de todas as
+     estações: nenhum percurso ativo (commit `1188bb0a`);
+   - uplink com várias BSs quebrava em `calculate_sinr` (commit `0b546e6d`);
+   - TVRO quebrava em `get_loss_macrocell` (commit `3876416e`);
+   - estação terrena com posição aleatória (CELL, NETWORK, UNIFORM_DIST) quebrava (commit `07157360`).
 
 ## Primeira rodada: quantos snapshots de treino são necessários
 

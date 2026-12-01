@@ -424,7 +424,19 @@ class _ModelWrapper:
         excess = [abs(self.validation[f"p{p:g}_error_db"]) - 2 * s for p, s in zip(GATE_PERCENTILES, se)]
         worst = max(abs(self.validation[f"p{p:g}_error_db"]) for p in GATE_PERCENTILES)
         passed = self.validation["w1_db"] <= cfg.max_w1_db and max(excess) <= cfg.max_percentile_error_db
-        self.validation.update({"max_gate_percentile_error_db": worst,
+        # the check set must be able to tell max_w1_db: with few paths (e.g. ~10 per
+        # snapshot) the standard error of the mean alone exceeds it, and a passing W1
+        # says nothing (P.619: validation W1 0.17 dB, audit 0.72 dB)
+        se_mean = float(np.std(y_chk) / np.sqrt(len(y_chk)))
+        enough = se_mean <= 0.5 * cfg.max_w1_db
+        failure = None
+        if not enough:
+            failure = (f"too few validation paths ({len(y_chk)}) to certify it: standard error of the "
+                       f"mean {se_mean:.2f} dB > max_w1_db/2; raise train_snapshots or validation_fraction")
+        elif not passed:
+            failure = "failed the quality check"
+        passed = passed and enough
+        self.validation.update({"max_gate_percentile_error_db": worst, "mean_standard_error_db": se_mean,
                                 "percentile_noise_2se_db": dict(zip([f"p{p:g}" for p in GATE_PERCENTILES],
                                                                     (2 * se).round(3).tolist())),
                                 "passed": bool(passed),
@@ -444,8 +456,8 @@ class _ModelWrapper:
         t_real = self.t_real / max(1, self.n_real)
         msg += f"; time per call: AI ~{1e3 * self.ai_time_estimate:.1f} ms, real {1e3 * t_real:.1f} ms"
         if not passed:
-            self.mode, self.reason = "real", "failed the quality check"
-            self.manager.say(msg + " -> failed the quality check, keeping the real model")
+            self.mode, self.reason = "real", failure
+            self.manager.say(msg + f" -> {failure}, keeping the real model")
         elif cfg.only_if_faster and self.ai_time_estimate >= t_real:
             self.mode, self.reason = "real", "the AI would not be faster than the real model"
             self.manager.say(msg + " -> passed, but the AI is not faster: keeping the real model "

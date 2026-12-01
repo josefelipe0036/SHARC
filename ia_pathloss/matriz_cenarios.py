@@ -113,6 +113,15 @@ def _espacial(canal):
     p.single_space_station.channel_model = canal
     p.single_space_station.frequency = p.imt.frequency
     p.single_space_station.polarization_loss = 3.0
+    # satelite geoestacionario visivel da rede IMT (no arquivo de teste ele fica abaixo do
+    # horizonte de todas as BSs: nenhum percurso, interferencia nula)
+    g = p.single_space_station.geometry
+    g.altitude = 35786000.0
+    g.location.fixed.lat_deg = 0.0
+    g.location.fixed.long_deg = p.imt.topology.central_longitude
+    g.es_lat_deg = p.imt.topology.central_latitude
+    g.es_long_deg = p.imt.topology.central_longitude
+    g.es_altitude = p.imt.topology.central_altitude
     return p
 
 
@@ -141,12 +150,12 @@ CENARIOS = {
     "TerrestrialSimple": ("TerrestrialSimple, BS -> estacao terrena",
                           lambda: _canal_es(s3(), "TerrestrialSimple"), {}),
     "TVRO-URBAN": ("TVRO urbano, BS -> estacao terrena", lambda: _canal_es(s3(), "TVRO-URBAN"), {}),
-    "P619_espacial": ("P.619, IMT -> estacao espacial", lambda: _espacial("P619"), {}),
+    "P619_espacial": ("P.619, IMT -> estacao espacial geoestacionaria visivel", lambda: _espacial("P619"), {}),
 }
 
 
 SISTEMA = {"P452_clutter_DL", "P452_clutter_IMT_vitima", "P452_p_fixo_sem_clutter", "P452_clutter_26GHz",
-           "P452_terreno_por_enlace", "TerrestrialSimple", "TVRO-URBAN"}
+           "P452_terreno_por_enlace", "TerrestrialSimple", "TVRO-URBAN", "P619_espacial"}
 
 
 def rodar(nome):
