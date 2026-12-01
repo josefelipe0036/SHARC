@@ -34,6 +34,7 @@ def _km_para_geo(x, y):
 
 
 def gerar(ini, fim):
+    """Simulate snapshots [ini, fim) with P.452 over the real terrain and save them."""
     from sharc.parameters.parameters_p452 import ParametersP452
     from sharc.propagation.propagation_clear_air_452 import PropagationClearAir
     from sharc.propagation.real_terrain.grade_raster import GridRaster
@@ -80,6 +81,7 @@ def _carregar():
 
 
 def avaliar(n_treino):
+    """Train the flows on the first snapshots and compare them with the rest."""
     import torch
     from scipy import stats
     from sharc.ia.flow import ConditionalFlow, Standardizer, train_flow

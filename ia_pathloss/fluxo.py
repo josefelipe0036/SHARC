@@ -80,6 +80,7 @@ def _rqs(x, w_un, h_un, d_un, B, inverse):
 
 
 class FluxoCondicional(nn.Module):
+    """Affine + spline conditional flow for p(path loss | x, y)."""
     def __init__(self, n_cond=3, oculta=64, n_splines=2, n_bins=8, B=4.0):
         super().__init__()
         self.n_splines, self.K, self.B = n_splines, n_bins, B
@@ -103,6 +104,7 @@ class FluxoCondicional(nn.Module):
         return r[:, :K], r[:, K:2 * K], r[:, 2 * K:]
 
     def log_prob(self, y, c):
+        """Log-density of the standardized path loss given the conditioning."""
         mu, log_s, sp = self._params(c)
         z = (y - mu) * torch.exp(-log_s)
         ld = -log_s
@@ -121,6 +123,7 @@ class FluxoCondicional(nn.Module):
 
     @torch.no_grad()
     def amostrar(self, c, gerador=None):
+        """Draw one standardized path loss for each row of the conditioning."""
         mu, log_s, sp = self._params(c)
         z = torch.randn(c.shape[0], generator=gerador)
         for i in reversed(range(self.n_splines)):
@@ -139,13 +142,16 @@ class Normalizador:
         self.pl_mu, self.pl_sd = float(pl.mean()), float(pl.std())
 
     def cond(self, dx, dy):
+        """Network inputs from the relative position (dx, dy)."""
         d = np.hypot(dx, dy)
         ld = (np.log10(np.maximum(d, 1.0)) - self.ld_mu) / self.ld_sd
         c = np.stack([dx / self.escala, dy / self.escala, ld], 1)
         return torch.as_tensor(c, dtype=torch.float32)
 
     def y(self, pl):
+        """Standardized path loss tensor."""
         return torch.as_tensor((pl - self.pl_mu) / self.pl_sd, dtype=torch.float32)
 
     def pl(self, y):
+        """Back from the standardized value to path loss in dB."""
         return y.numpy() * self.pl_sd + self.pl_mu

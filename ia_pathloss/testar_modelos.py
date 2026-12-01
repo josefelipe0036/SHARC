@@ -40,12 +40,14 @@ def _s3():
 
 
 def caso_abg():
+    """ABG on the S1 macrocell."""
     p = _s1()
     p.imt.channel_model = "ABG"
     return p, "imt"
 
 
 def caso_umi_indoor():
+    """INDOOR topology with InH office."""
     p = _s1()
     p.imt.topology.type = "INDOOR"
     p.imt.channel_model = "INDOOR"
@@ -57,12 +59,14 @@ def caso_umi_indoor():
 
 
 def caso_tvro():
+    """TVRO urban on the BS to earth station path."""
     p = _s3()
     p.single_earth_station.channel_model = "TVRO-URBAN"
     return p, "system"
 
 
 def caso_terrestrial_simple():
+    """TerrestrialSimple on the BS to earth station path."""
     p = _s3()
     p.single_earth_station.channel_model = "TerrestrialSimple"
     return p, "system"
@@ -85,10 +89,12 @@ def _espacial(canal):
 
 
 def caso_p619():
+    """P.619 to a space station."""
     return _espacial("P619")
 
 
 def caso_satellite_simple():
+    """SatelliteSimple to a space station."""
     return _espacial("SatelliteSimple")
 
 
@@ -103,6 +109,7 @@ CASOS = {
 
 
 def rodar(nome):
+    """Run one case with the AI mode and return its report."""
     from sharc.simulation_downlink import SimulationDownlink
     p, alvo = CASOS[nome]()
     tmp = tempfile.mkdtemp(prefix=f"ia_{nome}_")
@@ -127,6 +134,7 @@ def rodar(nome):
 
 
 def main(nomes):
+    """Run the cases and save the summary after each one."""
     arq = os.path.join(AQUI, "saida", "testar_modelos.json")
     resumo = json.load(open(arq)) if os.path.exists(arq) else {}
     for nome in nomes:

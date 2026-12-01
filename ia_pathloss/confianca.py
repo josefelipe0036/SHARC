@@ -28,10 +28,12 @@ def w1_igual(a, b):
 
 
 def pct(a, q):
+    """Percentile shortcut."""
     return np.percentile(a, q)
 
 
 def main(dados="saida/dados", res="saida/resultados", cenarios=None):
+    """Block-bootstrap test of the AI against a second SHARC run, per scenario."""
     cenarios = cenarios or ["S1_UMa_macro", "S2_UMi_hotspot", "S3_P452_BS_ES"]
     saida = {}
     for nome in cenarios:

@@ -38,6 +38,7 @@ COR = {"SHARC": "#1f4e79", "IA": "#d1495b", "Gauss": "#8c8c8c", "treino": "#1f4e
 
 
 def medidas(a, b):
+    """W1, KS and percentile errors between two samples."""
     pa, pb = np.percentile(a, PERCENTIS), np.percentile(b, PERCENTIS)
     return {
         "W1_dB": float(stats.wasserstein_distance(a, b)),
@@ -47,6 +48,7 @@ def medidas(a, b):
 
 
 def w1_condicional(dist, ref, gen, bordas):
+    """Mean W1 over distance bands."""
     vals = []
     for lo, hi in zip(bordas[:-1], bordas[1:]):
         m = (dist >= lo) & (dist < hi)
@@ -55,6 +57,7 @@ def w1_condicional(dist, ref, gen, bordas):
 
 
 def treinar(modelo, cond, y, cond_val, y_val, epocas_max=200, lote=2048, paciencia=12, semente=0):
+    """Maximum-likelihood training with early stopping on validation."""
     torch.manual_seed(semente)
     opt = torch.optim.Adam(modelo.parameters(), lr=3e-3)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=4)
@@ -87,6 +90,7 @@ def treinar(modelo, cond, y, cond_val, y_val, epocas_max=200, lote=2048, pacienc
 
 
 def rodar(nome, dados, n_treino, saida, inicio_teste=None, graficos=True, semente=0):
+    """Train on the first snapshots, generate the rest and measure against SHARC."""
     snap, dx, dy, pl = dados["snap"], dados["dx"], dados["dy"], dados["pl"]
     n_total = int(dados["n_snapshots"])
     dist = np.hypot(dx, dy)
@@ -238,6 +242,7 @@ def _graficos(nome, saida, dist, pl, tr, te, pl_ia, pl_gauss, pit, bordas, res):
 
 
 def main():
+    """Run every scenario and the training-size sweep."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--dados", default="ia_pathloss/saida/dados")
     ap.add_argument("--saida", default="ia_pathloss/saida/resultados")

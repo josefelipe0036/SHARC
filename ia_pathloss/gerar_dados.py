@@ -35,6 +35,7 @@ def _cronometrar(prop, acumulador):
 
 
 def main():
+    """Run the SHARC snapshots and save positions and path loss."""
     ap = argparse.ArgumentParser()
     ap.add_argument("cenario")
     ap.add_argument("--n", type=int, default=10000, help="numero de snapshots")

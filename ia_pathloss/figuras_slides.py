@@ -20,11 +20,13 @@ NOMES = {"S1_UMa_macro": "S1 · UMa, macrocélula", "S2_UMi_hotspot": "S2 · UMi
 
 
 def cdf(ax, x, **kw):
+    """Plot an empirical CDF."""
     x = np.sort(x)
     ax.plot(x, np.arange(1, len(x) + 1) / len(x), **kw)
 
 
 def fig_cenario(nome, dados, res, saida):
+    """Slide figure: full CDF and lower tail of one scenario."""
     d = np.load(os.path.join(dados, f"{nome}.npz"))
     am = np.load(os.path.join(res, f"{nome}_amostras.npz"))
     te = am["te"]
@@ -54,6 +56,7 @@ def fig_cenario(nome, dados, res, saida):
 
 
 def fig_varredura(res_json, saida):
+    """Slide figure: conditional W1 against the number of training snapshots."""
     todos = json.load(open(res_json))
     fig, ax = plt.subplots(figsize=(9.6, 6.6), dpi=100)
     cores = {"S1_UMa_macro": SHARC, "S2_UMi_hotspot": IA, "S3_P452_BS_ES": "#C98A1B"}

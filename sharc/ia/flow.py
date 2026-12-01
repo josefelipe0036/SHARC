@@ -113,15 +113,18 @@ class ConditionalFlow(nn.Module):
         return z, ld
 
     def log_prob(self, y, c):
+        """Log-density of y given the conditioning c."""
         z, ld = self._forward(y, c)
         return -0.5 * z.pow(2) - 0.5 * math.log(2 * math.pi) + ld
 
     def cdf(self, y, c):
+        """Cumulative distribution F(y | c), used for the calibration (PIT) check."""
         z, _ = self._forward(y, c)
         return 0.5 * (1 + torch.erf(z / math.sqrt(2)))
 
     @torch.no_grad()
     def sample(self, c, generator=None):
+        """Draw one value for each row of c (inverse of the flow applied to N(0, 1) draws)."""
         mu, log_s, sp = self._params(c)
         z = torch.randn(c.shape[0], generator=generator)
         for i in reversed(range(self.n_splines)):
@@ -141,14 +144,17 @@ class EnsembleFlow(nn.Module):
         self.members = nn.ModuleList(members)
 
     def log_prob(self, y, c):
+        """Log-density of y given the conditioning c."""
         lp = torch.stack([m.log_prob(y, c) for m in self.members])
         return torch.logsumexp(lp, 0) - math.log(len(self.members))
 
     def cdf(self, y, c):
+        """Cumulative distribution F(y | c), used for the calibration (PIT) check."""
         return torch.stack([m.cdf(y, c) for m in self.members]).mean(0)
 
     @torch.no_grad()
     def sample(self, c, generator=None):
+        """Draw one value for each row of c (inverse of the flow applied to N(0, 1) draws)."""
         if len(self.members) == 1:
             return self.members[0].sample(c, generator)
         pick = torch.randint(len(self.members), (c.shape[0],), generator=generator)
@@ -172,20 +178,25 @@ class Standardizer:
 
     @property
     def n_features(self):
+        """Number of features kept (the constant ones are dropped)."""
         return int(self.keep.sum())
 
     def cond(self, features: np.ndarray) -> torch.Tensor:
+        """Standardized conditioning tensor from a feature matrix."""
         c = (features[:, self.keep] - self.mean) / self.std
         return torch.as_tensor(c, dtype=torch.float32)
 
     def y(self, target: np.ndarray) -> torch.Tensor:
+        """Standardized target tensor."""
         return torch.as_tensor((target - self.y_mean) / self.y_std, dtype=torch.float32)
 
     def target(self, y: torch.Tensor) -> np.ndarray:
+        """Back from the standardized target to the original unit (dB)."""
         return y.numpy().astype(np.float64) * self.y_std + self.y_mean
 
     @classmethod
     def from_state(cls, state):
+        """Rebuild a Standardizer from the dictionary saved by state()."""
         obj = cls.__new__(cls)
         obj.keep = np.asarray(state["keep"], dtype=bool)
         obj.mean = np.asarray(state["mean"], dtype=np.float64)
@@ -194,6 +205,7 @@ class Standardizer:
         return obj
 
     def state(self):
+        """JSON-serializable dictionary with everything needed to rebuild it."""
         return {"keep": self.keep.tolist(), "mean": self.mean.tolist(), "std": self.std.tolist(),
                 "y_mean": self.y_mean, "y_std": self.y_std}
 

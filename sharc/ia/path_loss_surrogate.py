@@ -91,10 +91,12 @@ class BiasCorrection:
         return cls(edges, np.array(shift))
 
     def __call__(self, X, values):
+        """Apply the correction to generated values, given their features."""
         band = np.clip(np.searchsorted(self.edges, X[:, 0], side="right") - 1, 0, len(self.shift) - 1)
         return values + self.shift[band]
 
     def state(self):
+        """Band edges and shifts, as lists (saved with the model)."""
         return {"edges": self.edges.tolist(), "shift": self.shift.tolist()}
 
 
@@ -538,9 +540,11 @@ class IaPathLoss:
         return IaPathLoss(simulation, cfg)
 
     def say(self, message):
+        """Log a message of the AI path loss mode."""
         logger.info(message)
 
     def begin_snapshot(self, snapshot_number, seed):
+        """Record the snapshot number and seed; train the models when the training snapshots end."""
         self.snapshot = int(snapshot_number) if snapshot_number is not None else self.snapshot + 1
         self.seed = int(seed) if seed is not None else self.snapshot
         for w in self.wrappers:
@@ -551,13 +555,16 @@ class IaPathLoss:
                 w.train()
 
     def audit_now(self):
+        """Whether this AI snapshot also runs the real model for the audit."""
         every = self.cfg.audit_every
         return every > 0 and (self.snapshot - self.train_snapshots) % every == 0
 
     def draw_seed(self, index, call):
+        """Seed of one AI draw, from the snapshot seed, the model index and the call number."""
         return (self.seed * 1_000_003 + 7919 * index + 104_729 * call) % (2 ** 62)
 
     def report(self):
+        """Report of the AI path loss mode, as a dictionary."""
         return {
             "train_snapshots": self.train_snapshots,
             "num_snapshots": int(self.sim.parameters.general.num_snapshots),
@@ -567,6 +574,7 @@ class IaPathLoss:
         }
 
     def write_report(self):
+        """Write ia_path_loss_report.json and the trained models next to the results."""
         out_dir = getattr(getattr(self.sim, "results", None), "output_directory", None)
         rep = self.report()
         for name, r in rep["models"].items():

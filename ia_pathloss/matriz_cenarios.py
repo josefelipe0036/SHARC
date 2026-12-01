@@ -40,18 +40,22 @@ def _base(arquivo):
 
 
 def s1():
+    """Scenario S1 (UMa macrocell) parameters."""
     return _base(_yaml("S1_UMa_macro.yaml"))
 
 
 def s2():
+    """Scenario S2 (UMi hotspot) parameters."""
     return _base(_yaml("S2_UMi_hotspot.yaml"))
 
 
 def s3():
+    """Scenario S3 (P.452 + clutter, BS to earth station) parameters."""
     return _base(_yaml("S3_P452_BS_ES.yaml"))
 
 
 def s4():
+    """Scenario S4 (P.452 over the real terrain of every path) parameters."""
     return _base(_yaml("S4_P452_terreno_real.yaml"))
 
 
@@ -146,6 +150,7 @@ SISTEMA = {"P452_clutter_DL", "P452_clutter_IMT_vitima", "P452_p_fixo_sem_clutte
 
 
 def rodar(nome):
+    """Run one scenario with the AI mode and its audit; save the summary as JSON."""
     import torch
     torch.set_num_threads(1)
     from sharc.simulation_downlink import SimulationDownlink
@@ -212,6 +217,7 @@ def _f(v, fmt="{:.2f}"):
 
 
 def tabela():
+    """Markdown table with the results saved for every scenario."""
     linhas = ["| Cenário | Enlace | Modelo | Resultado | W₁ auditoria [dB] | Viés [dB] | P1 / P99 [dB] | Tempo real / IA [ms] | IA usada com `only_if_faster`? |",
               "|---|---|---|---|---|---|---|---|---|"]
     for nome in CENARIOS:

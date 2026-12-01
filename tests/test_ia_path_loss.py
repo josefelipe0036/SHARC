@@ -21,11 +21,14 @@ SCENARIO = os.path.join(REPO, "ia_pathloss", "cenarios", "S1_UMa_macro.yaml")
 
 
 class TestIaPathLossParameters(unittest.TestCase):
+    """Parameters of general.ia_path_loss."""
 
     def test_disabled_by_default(self):
+        """The AI mode is off unless the YAML turns it on."""
         self.assertFalse(ParametersGeneral().ia_path_loss.enabled)
 
     def test_validation(self):
+        """Invalid values are rejected when the mode is enabled."""
         p = ParametersIaPathLoss(enabled=True)
         p.validate("general.ia_path_loss")
         for name, value in [("train_snapshots", 1), ("validation_fraction", 1.0),
@@ -35,18 +38,22 @@ class TestIaPathLossParameters(unittest.TestCase):
                 bad.validate("general.ia_path_loss")
 
     def test_disabled_skips_validation(self):
+        """A disabled mode accepts any value."""
         ParametersIaPathLoss(enabled=False, train_snapshots=0).validate("ctx")
 
 
 class TestCompare(unittest.TestCase):
+    """Distances between generated and reference samples."""
 
     def test_identical_samples(self):
+        """Identical samples are at zero distance."""
         x = np.random.default_rng(0).normal(100, 10, 5000)
         r = compare(x, x)
         self.assertAlmostEqual(r["w1_db"], 0.0)
         self.assertAlmostEqual(r["ks"], 0.0)
 
     def test_shift(self):
+        """A constant shift shows as W1 and as the percentile error."""
         x = np.random.default_rng(0).normal(100, 10, 5000)
         r = compare(x + 2.0, x)
         self.assertAlmostEqual(r["w1_db"], 2.0, places=6)
@@ -55,8 +62,10 @@ class TestCompare(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is not installed")
 class TestFlow(unittest.TestCase):
+    """The conditional normalizing flow."""
 
     def test_spline_inverse_and_logdet(self):
+        """The spline inverse and log-determinant are exact."""
         from sharc.ia.flow import rq_spline
         torch.manual_seed(0)
         x = torch.randn(2000, dtype=torch.float64) * 3
@@ -91,8 +100,10 @@ class TestFlow(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is not installed")
 class TestEnsembleAndBias(unittest.TestCase):
+    """Ensembles of flows and the correction of the mean level."""
 
     def test_ensemble_mixes_members(self):
+        """Each draw comes from one member, with equal weights."""
         from sharc.ia.flow import ConditionalFlow, EnsembleFlow
         a, b = ConditionalFlow(1), ConditionalFlow(1)
         with torch.no_grad():  # member a draws around -5, member b around +5
@@ -105,6 +116,7 @@ class TestEnsembleAndBias(unittest.TestCase):
         self.assertAlmostEqual(float(lp[0]), float(lp[1]), places=4)
 
     def test_bias_correction_removes_a_shift_and_ignores_noise(self):
+        """A real shift is corrected; noise alone is not."""
         from sharc.ia.flow import ConditionalFlow, Standardizer
         from sharc.ia.path_loss_surrogate import BiasCorrection
         rng = np.random.default_rng(0)
@@ -143,6 +155,7 @@ class TestPerLinkTerrain(unittest.TestCase):
         return np.asarray(sim.imt_system_path_loss, dtype=float)
 
     def test_a_ridge_adds_loss(self):
+        """A terrain ridge between the stations increases the P.452 loss."""
         with tempfile.TemporaryDirectory() as tmp:
             flat = self._run(tmp, np.zeros((200, 260)))
             ridge = np.zeros((200, 260))
@@ -155,6 +168,7 @@ class TestPerLinkTerrain(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is not installed")
 class TestIaPathLossSimulation(unittest.TestCase):
+    """The AI mode inside a full SHARC run."""
 
     def test_end_to_end(self):
         """Collect on 8 snapshots, train, switch to the AI and write the report."""
