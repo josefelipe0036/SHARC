@@ -1,0 +1,14 @@
+<section id="porque">
+<p class="eyebrow">POR QUE UM FLUXO</p>
+<h2>Em uma mesma posição, o path loss é uma mistura</h2>
+<div class="mathbox">
+<p class="math">p(PL | <i>x</i>, <i>y</i>) = <i>π</i>(<i>d</i>) · 𝒩(PL; <i>μ</i>ₗ(<i>d</i>), 4²) + [1 − <i>π</i>(<i>d</i>)] · 𝒩(PL; <i>μ</i>ₙ(<i>d</i>), 6²)</p>
+</div>
+<p class="small" style="margin-top:14px">UMa no SHARC, com <i>d</i> = √(<i>x</i>² + <i>y</i>²); <i>π</i>(<i>d</i>) = probabilidade de LOS; <i>μ</i>ₗ, <i>μ</i>ₙ = perda média em LOS e em NLOS. São duas gaussianas, com pesos e médias que mudam com a distância.</p>
+<div class="row" style="margin-top:48px">
+<div class="card"><h3>Um modelo gaussiano não basta</h3><p class="body">“Log-distância + sombreamento” assume p(PL | d) = 𝒩(a + b log₁₀ d, σ²). Com um único pico, ele não representa a mistura e erra justamente as caudas.</p></div>
+<div class="card"><h3>O fluxo aprende a forma pelos dados</h3><p class="body">Não precisa conhecer a fórmula. Serve para UMa, UMi, P.452 com clutter, ou qualquer modelo: só precisa de pares (posição, path loss).</p></div>
+</div>
+<p class="foot"><i>π</i>, <i>μ</i>ₗ e <i>μ</i>ₙ: 3GPP TR 38.900, como implementados em sharc/propagation/propagation_uma.py</p>
+<aside>Esta é a razão de usar um modelo generativo com densidade flexível. A gaussiana de log-distância entra nos resultados como referência: ela mostra o que se perde com um modelo paramétrico simples.</aside>
+</section>

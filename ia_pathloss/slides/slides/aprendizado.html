@@ -1,0 +1,19 @@
+<section id="aprendizado" class="alt">
+<p class="eyebrow">QUANTOS SNAPSHOTS BASTAM, E QUANTO TEMPO SE GANHA</p>
+<h2>O UMa se resolve com 300 snapshots; o P.452 pede 3 mil</h2>
+<div class="row" style="gap:48px; align-items:flex-start">
+<img src="/_blob/c62b6e9ff3f9ca3a78c3107b9e3a5def" alt="W1 condicional em função do número de snapshots de treino: S1 fica perto de 0,1 dB desde 300; S2 fica entre 0,21 e 0,25 dB; S3 cai de 0,40 para 0,13 e 0,08 dB. Linhas pontilhadas marcam o erro entre rodadas do SHARC, perto de 0,045 dB." style="width:880px; height:605px; object-fit:contain">
+<div class="col" style="flex:1; gap:20px">
+<table class="data" style="width:736px; font-size:26px">
+<tr><th style="width:40%">Tempo para 7 mil snapshots</th><th style="width:20%; text-align:right">S1</th><th style="width:20%; text-align:right">S2</th><th style="width:20%; text-align:right">S3</th></tr>
+<tr><td>Path loss no SHARC</td><td style="text-align:right">63 s</td><td style="text-align:right">58 s</td><td style="text-align:right">873 s</td></tr>
+<tr><td>Geração pela IA</td><td style="text-align:right">2,1 s</td><td style="text-align:right">2,4 s</td><td style="text-align:right">1,1 s</td></tr>
+<tr><td>Treino (uma vez)</td><td style="text-align:right">164 s</td><td style="text-align:right">62 s</td><td style="text-align:right">67 s</td></tr>
+</table>
+<p class="note"><b>S3:</b> o P.452 ocupa 84 % do tempo do snapshot (873 de 1 042 s). A geração é cerca de 800 vezes mais rápida e, mesmo somando o treino, o custo cai 13 vezes.</p>
+<p class="note"><b>S1 e S2:</b> o UMa e o UMi já são baratos, então o treino não se paga.</p>
+</div>
+</div>
+<p class="foot">Teste sempre nos snapshots 3 001 a 10 000 · CPU de 4 núcleos, sem GPU</p>
+<aside>No S2 o erro não cai com mais dados porque o limite é o viés de cerca de 0,2 dB, não a quantidade de exemplos. No S3 a cauda do P.452 com clutter é mais rara, então precisa de mais snapshots para ser aprendida. O ganho de tempo depende de quanto o modelo de propagação custa: com terreno real ele deve ser ainda maior.</aside>
+</section>

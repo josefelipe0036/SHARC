@@ -1,0 +1,13 @@
+<section id="cenarios" class="alt">
+<p class="eyebrow">CENÁRIOS</p>
+<h2>Três cenários com fontes de aleatoriedade diferentes</h2>
+<table class="data">
+<tr><th style="width:17%">Cenário</th><th style="width:17%">Enlace</th><th style="width:28%">Propagação</th><th style="width:28%">O que é aleatório</th><th style="width:10%; text-align:right">Enlaces / snapshot</th></tr>
+<tr><td>S1 · UMa</td><td>UE → BS servidora</td><td>UMa (3GPP TR 38.900), macrocélula, ISD 500 m</td><td>LOS/NLOS e sombreamento de 4/6 dB</td><td style="text-align:right">171</td></tr>
+<tr><td>S2 · UMi</td><td>UE → BS servidora</td><td>UMi, hotspots de 100 m de raio</td><td>LOS/NLOS, sombreamento e posição do hotspot</td><td style="text-align:right">171</td></tr>
+<tr><td>S3 · P.452</td><td>BS IMT → estação terrena</td><td>P.452 com p aleatório (0–50 %) e clutter P.2108 nas duas pontas</td><td>p, clutter e posição das BSs</td><td style="text-align:right">57</td></tr>
+</table>
+<p class="note" style="margin-top:44px">Todos a <b>3,5 GHz</b>, com a mesma BS (antena M.2101 8×8) da campanha IMT_TO_SES_Database. Entrada do modelo: posição relativa (x, y) do UE em relação à BS (S1, S2) ou da BS em relação à estação terrena (S3), mais log₁₀ d, calculado a partir de x e y.</p>
+<p class="foot">Arquivos: ia_pathloss/cenarios/S1_UMa_macro.yaml, S2_UMi_hotspot.yaml, S3_P452_BS_ES.yaml</p>
+<aside>S1 e S2 testam a mistura LOS/NLOS, que é bimodal. S3 é o caso de coexistência, próximo da campanha RAS/ROEN: a cauda inferior do path loss é o que define a interferência agregada. No S3 a estação terrena fica fixa a 3 km do centro e as BSs (hotspots) mudam de posição a cada snapshot. Os tipos de posição aleatória da estação terrena (NETWORK, UNIFORM_DIST) têm um bug no SHARC, por isso usamos esse arranjo.</aside>
+</section>

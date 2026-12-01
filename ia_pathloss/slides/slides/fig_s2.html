@@ -1,0 +1,7 @@
+<section id="fig_s2">
+<p class="eyebrow">S2 · UMI, HOTSPOT · UE → BS SERVIDORA</p>
+<h2 style="margin-bottom:24px">A forma está certa, mas o nível médio fica 0,23 dB abaixo</h2>
+<img class="figure" style="height:640px" src="/_blob/730c3a7f76ad52b008f1249fa17be375" alt="CDF do path loss no S2: a curva da IA acompanha a do SHARC, com um pequeno deslocamento para a esquerda; na cauda inferior as duas coincidem; o gaussiano se afasta.">
+<p class="foot">IA: W₁ = 0,24 dB, erro P1 = +0,17 dB, maior erro de percentil = −0,40 dB (P99) · gaussiano: W₁ = 2,26 dB</p>
+<aside>O desvio é sistemático: de −0,04 dB perto da BS até −0,45 dB a 100 m. Treinar mais tempo não muda a verossimilhança de validação (1,1477 contra 1,1479), e um polimento com taxa menor troca o sinal do viés. Ou seja, a 0,2 dB o nível médio fica dentro do ruído do treino. Um conjunto de modelos (ensemble) ou a média dos pesos deve reduzir isso. Não ajustamos nada olhando o teste.</aside>
+</section>

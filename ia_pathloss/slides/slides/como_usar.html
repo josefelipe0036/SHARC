@@ -1,0 +1,14 @@
+<section id="como_usar" class="alt">
+<p class="eyebrow">COMO USAR · MANUAL_IA.MD</p>
+<h2>Instalar, ligar e conferir: três passos</h2>
+<div class="row" style="align-items:stretch">
+<div class="card"><p class="step">1 · INSTALAR</p><h3>PyTorch para CPU</h3><p class="body" style="font-family:'Courier New', monospace; color:var(--navy)">python install.py --ia</p><p class="body" style="margin-top:12px">Opcional: sem ele, o SHARC funciona igual e o modo IA fica desligado.</p></div>
+<div class="card"><p class="step">2 · LIGAR</p><h3>Na GUI ou no YAML</h3><p class="body">General Settings › AI path loss › Enable. Ou, no YAML:</p><p class="body" style="font-family:'Courier New', monospace; color:var(--navy); font-size:24px; margin-top:8px">ia_path_loss:<br>  enabled: true<br>  train_snapshots: 1000</p></div>
+<div class="card"><p class="step">3 · CONFERIR</p><h3>Relatório e figura</h3><p class="body">Junto dos resultados ficam o ia_path_loss_report.json e as figuras ia_path_loss_*.png, com as CDFs da IA e do modelo real.</p></div>
+</div>
+<div class="row" style="margin-top:32px">
+<div class="card" style="background:var(--navy)"><p class="step" style="color:#F2A0AC">PARA REAPROVEITAR</p><p class="body" style="color:var(--mist)">Aponte pretrained_dir para o modelo salvo (.pt): o mesmo cenário não treina de novo. P.452 com clutter, 10 mil snapshots: 2 min 33 s, contra 12 min 21 s.</p></div>
+</div>
+<p class="foot">Terreno real: absolute_position: true e hidden_units: 128 · detalhes no manual_ia.md, seções 6 e 7</p>
+<aside>O manual completo está em manual_ia.md, na raiz do repositório, com todos os parâmetros, o significado das mensagens do log e uma tabela de quando vale a pena usar. Na GUI, cada campo tem uma dica ao passar o mouse, e o grupo avisa se o PyTorch não estiver instalado.</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="fluxo">
+<p class="eyebrow">A MATEMÁTICA · 1 DE 3</p>
+<h2>Mudança de variáveis: uma densidade exata para o path loss</h2>
+<div class="col">
+<div class="mathbox"><p class="math"><i>z</i> = <i>f</i><span>θ</span>(<i>ℓ</i>; <i>c</i>),   <i>z</i> ∼ 𝒩(0, 1)   ⟹   <i>p</i><span>θ</span>(<i>ℓ</i> | <i>c</i>) = <i>φ</i>(<i>f</i><span>θ</span>(<i>ℓ</i>; <i>c</i>)) · | ∂<i>f</i><span>θ</span>(<i>ℓ</i>; <i>c</i>) / ∂<i>ℓ</i> |</p></div>
+<div class="mathbox ia"><p class="math"><i>f</i><span>θ</span> = <i>S</i>₂ ∘ <i>S</i>₁ ∘ <i>A</i>,     <i>A</i>(<i>ℓ</i>) = (<i>ℓ</i> − <i>μ</i><span>θ</span>(<i>c</i>)) / <i>σ</i><span>θ</span>(<i>c</i>)</p></div>
+</div>
+<div class="row" style="margin-top:40px">
+<div class="card"><h3>Alvo <span class="math md"><i>ℓ</i></span></h3><p class="body">Path loss padronizado: <i>ℓ</i> = (PL − <i>m</i>) / <i>s</i>, com <i>m</i> e <i>s</i> do treino.</p></div>
+<div class="card"><h3>Condição <span class="math md"><i>c</i></span></h3><p class="body"><i>c</i> = (<i>x</i>/<i>R</i>, <i>y</i>/<i>R</i>, log₁₀ <i>d</i> padronizado), tudo calculado a partir da posição (<i>x</i>, <i>y</i>).</p></div>
+<div class="card"><h3>Rede</h3><p class="body">Uma MLP 3 → 64 → 64 → 48 dá <i>μ</i>, <i>σ</i> e os parâmetros das duas splines. São 7 536 pesos no total.</p></div>
+</div>
+<p class="foot"><i>φ</i> = densidade da normal padrão · implementação: ia_pathloss/fluxo.py</p>
+<aside>A afim A já reproduz o modelo gaussiano de log-distância: quando as splines são a identidade, o fluxo vira exatamente esse modelo. As splines S1 e S2 entortam a distribuição para capturar assimetria e os dois picos (LOS/NLOS). Como cada peça é uma bijeção com derivada conhecida, a densidade é exata, sem aproximação variacional.</aside>
+</section>

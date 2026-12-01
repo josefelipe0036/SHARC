@@ -1,0 +1,18 @@
+<section id="terreno_numeros" class="alt">
+<p class="eyebrow">TERRENO REAL · NÚMEROS</p>
+<h2>Com posição, o erro por lugar cai de 5,1 para 0,86 dB, perto do ruído do SHARC</h2>
+<table class="data">
+<tr><th style="width:34%">Medida (teste: 119 700 enlaces)</th><th style="width:22%; text-align:right">IA só distância</th><th style="width:22%; text-align:right">IA com posição</th><th style="width:22%; text-align:right">SHARC × SHARC</th></tr>
+<tr><td>W₁ médio por célula de 3 km [dB]</td><td style="text-align:right">5,11</td><td style="text-align:right">0,86</td><td style="text-align:right">0,70</td></tr>
+<tr><td>Erro médio por célula (rms) [dB]</td><td style="text-align:right">6,07</td><td style="text-align:right">0,86</td><td style="text-align:right">—</td></tr>
+<tr><td>W₁ global [dB]</td><td style="text-align:right">0,11</td><td style="text-align:right">0,36</td><td style="text-align:right">0,07</td></tr>
+<tr><td>Viés do nível médio [dB]</td><td style="text-align:right">−0,03</td><td style="text-align:right">−0,36</td><td style="text-align:right">−0,01</td></tr>
+<tr><td>Pesos do modelo · treino</td><td style="text-align:right">7 408 · 12 s</td><td style="text-align:right">27 568 · 15 s</td><td style="text-align:right">—</td></tr>
+</table>
+<div class="row" style="margin-top:40px">
+<div class="card"><h3>Tempo por enlace</h3><p class="body">P.452 com perfil real no SHARC: 3,6 ms (perfil e cálculo). IA: 0,003 ms, cerca de 1 000 vezes mais rápida no path loss.</p></div>
+<div class="card"><h3>O que falta</h3><p class="body">O modelo com posição ficou 0,36 dB abaixo no nível médio, o mesmo tipo de viés visto no UMi. Um ensemble deve reduzi-lo.</p></div>
+</div>
+<p class="foot">Configuração escolhida pela verossimilhança de validação, não pelo teste · script: ia_pathloss/terreno_real.py</p>
+<aside>A medida que importa com terreno é a por lugar, porque a CDF global esconde erros que se cancelam entre lugares. O ruído do SHARC por célula (0,70 dB) vem de comparar o próprio SHARC no treino com o teste. Dentro do SHARC, o terreno real hoje é calculado uma vez por BS antes da simulação; este teste faz o cálculo por enlace e por snapshot, que é o caso em que a IA substituiria o modelo.</aside>
+</section>

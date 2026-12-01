@@ -1,0 +1,15 @@
+<section id="resultados" class="dark">
+<p class="eyebrow">RESULTADOS · 7 MIL SNAPSHOTS DE TESTE</p>
+<h2>A IA erra de 0,06 a 0,24 dB; o modelo gaussiano erra de 2,3 a 3,4 dB</h2>
+<table class="data" style="margin-top:8px; color:var(--mist)">
+<tr><th style="width:22%">Medida (IA × SHARC)</th><th style="width:26%; text-align:right">S1 · UMa</th><th style="width:26%; text-align:right">S2 · UMi</th><th style="width:26%; text-align:right">S3 · P.452</th></tr>
+<tr><td>W₁ da IA [dB]</td><td style="text-align:right">0,067</td><td style="text-align:right">0,242</td><td style="text-align:right">0,059</td></tr>
+<tr><td>W₁ entre rodadas do SHARC [dB]</td><td style="text-align:right">0,031</td><td style="text-align:right">0,015</td><td style="text-align:right">0,027</td></tr>
+<tr><td>W₁ do gaussiano [dB]</td><td style="text-align:right">3,35</td><td style="text-align:right">2,26</td><td style="text-align:right">2,51</td></tr>
+<tr><td>KS da IA</td><td style="text-align:right">0,002</td><td style="text-align:right">0,008</td><td style="text-align:right">0,004</td></tr>
+<tr><td>Erro P1 / P0,1 [dB]</td><td style="text-align:right">+0,13 / +0,11</td><td style="text-align:right">+0,17 / +0,11</td><td style="text-align:right">0,00 / −0,05</td></tr>
+<tr><td>W₁ condicional, IA (SHARC) [dB]</td><td style="text-align:right">0,077 (0,045)</td><td style="text-align:right">0,249 (0,044)</td><td style="text-align:right">0,080 (0,049)</td></tr>
+</table>
+<p class="foot">Treino: snapshots 1 a 3 000 · teste: 3 001 a 10 000 · W₁ entre rodadas do SHARC: snapshots 1 a 3 000 contra 3 001 a 10 000</p>
+<aside>Leitura: em S1 e S3 o erro da IA fica perto do erro entre duas rodadas do próprio SHARC (cerca do dobro, mas em centésimos de dB). Em S2 há um viés pequeno, de cerca de 0,23 dB no nível médio, explicado no slide de confiança. Em todos os cenários a IA é de 9 a 50 vezes melhor que o modelo clássico de log-distância com sombreamento gaussiano.</aside>
+</section>

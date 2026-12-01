@@ -1,0 +1,17 @@
+<section id="matriz" class="alt">
+<p class="eyebrow">O MODO IA DENTRO DO SHARC · 16 CENÁRIOS</p>
+<h2>Aprovada em 15 de 16 cenários; acelera onde o modelo é caro</h2>
+<table class="data" style="font-size:24px">
+<tr><th style="width:33%">Cenários (enlace)</th><th style="width:7%; text-align:right">Qtd.</th><th style="width:27%">Resultado</th><th style="width:15%; text-align:right">W₁ auditoria</th><th style="width:18%">Ganho por chamada</th></tr>
+<tr><td>UMa: DL e UL; 0,7, 3,5 e 26 GHz</td><td style="text-align:right">4</td><td>Aprovada</td><td style="text-align:right">0,15 a 0,18 dB</td><td>Não usada (rápido)</td></tr>
+<tr><td>UMi: DL e UL</td><td style="text-align:right">2</td><td>Aprovada</td><td style="text-align:right">0,12 dB</td><td>Não usada (rápido)</td></tr>
+<tr><td>ABG, TerrestrialSimple, TVRO</td><td style="text-align:right">3</td><td>Aprovada</td><td style="text-align:right">0,05 a 0,15 dB</td><td>Não usada (rápido)</td></tr>
+<tr><td>P.452 + clutter (3 variações)</td><td style="text-align:right">3</td><td>Aprovada</td><td style="text-align:right">0,08 a 0,18 dB</td><td>18 a 80×</td></tr>
+<tr><td>P.452, p fixo, sem clutter</td><td style="text-align:right">1</td><td>Aprovada</td><td style="text-align:right">0,002 dB</td><td>49×</td></tr>
+<tr><td>P.452 sobre terreno real</td><td style="text-align:right">1</td><td>Aprovada</td><td style="text-align:right">0,24 dB</td><td>24×</td></tr>
+<tr><td>P.619, satélite GSO</td><td style="text-align:right">1</td><td>Aprovada (3 000 de treino)</td><td style="text-align:right">0,27 dB</td><td>4,7×</td></tr>
+<tr><td>INDOOR (InH office)</td><td style="text-align:right">1</td><td>Recusada: modelo real</td><td style="text-align:right">—</td><td>—</td></tr>
+</table>
+<p class="foot">Auditoria = a IA e o modelo real nos mesmos snapshots · P.452 + clutter: DL, IMT vítima e 26 GHz · ia_pathloss/RESULTADOS_MATRIZ.md</p>
+<aside>Cada cenário rodou o SHARC com o modo IA ligado e auditoria a cada 2 snapshots, com o only_if_faster desligado para medir a precisão em todos. "Não usada (rápido)": no padrão o SHARC mantém o modelo real, porque a IA seria mais lenta que ele. Onde ela é usada, o ganho por chamada vai de 4,7 vezes (P.619) a 80 vezes (P.452 com a IMT como vítima). O INDOOR reprova porque a perda depende de paredes e prédios, que a geometria não descreve; o SHARC volta sozinho para o modelo real.</aside>
+</section>

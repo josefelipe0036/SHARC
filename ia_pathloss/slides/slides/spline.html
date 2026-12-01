@@ -1,0 +1,16 @@
+<section id="spline" class="alt">
+<p class="eyebrow">A MATEMÁTICA · 2 DE 3</p>
+<h2>Cada camada é uma spline monótona com inversa fechada</h2>
+<div class="col">
+<div class="mathbox"><p class="math md">No bin <i>k</i>:  <i>ξ</i> = (<i>ℓ</i> − <i>ℓ</i>ₖ) / <i>w</i>ₖ ∈ [0, 1],   <i>s</i>ₖ = <i>h</i>ₖ / <i>w</i>ₖ,   <i>D</i>(<i>ξ</i>) = <i>s</i>ₖ + (<i>δ</i>ₖ₊₁ + <i>δ</i>ₖ − 2<i>s</i>ₖ) <i>ξ</i>(1 − <i>ξ</i>)</p></div>
+<div class="mathbox"><p class="math md"><i>S</i>(<i>ℓ</i>) = <i>z</i>ₖ + <i>h</i>ₖ · [<i>s</i>ₖ<i>ξ</i>² + <i>δ</i>ₖ<i>ξ</i>(1 − <i>ξ</i>)] / <i>D</i>(<i>ξ</i>)</p></div>
+<div class="mathbox ia"><p class="math md"><i>S</i>′(<i>ℓ</i>) = <i>s</i>ₖ² · [<i>δ</i>ₖ₊₁<i>ξ</i>² + 2<i>s</i>ₖ<i>ξ</i>(1 − <i>ξ</i>) + <i>δ</i>ₖ(1 − <i>ξ</i>)²] / <i>D</i>(<i>ξ</i>)²  &gt;  0</p></div>
+</div>
+<div class="row" style="margin-top:36px">
+<div class="card"><h3>Invertível</h3><p class="body">Larguras <i>w</i>ₖ, alturas <i>h</i>ₖ e derivadas <i>δ</i>ₖ são positivas, então <i>S</i>′ &gt; 0. A inversa sai de uma equação do 2º grau em <i>ξ</i>.</p></div>
+<div class="card"><h3>Flexível</h3><p class="body">8 bins em [−4, 4] e identidade fora, ou seja, caudas lineares. Duas camadas bastam para representar dois picos.</p></div>
+<div class="card"><h3>Verificado</h3><p class="body">Erro da inversa de 10⁻¹³, log|S′| igual à derivada numérica e densidade que integra a 1.</p></div>
+</div>
+<p class="foot">Neural Spline Flows (Durkan, Bekasov, Murray e Papamakarios, NeurIPS 2019)</p>
+<aside>Os parâmetros w, h e δ de cada bin saem da rede: softmax para larguras e alturas (somam 8 unidades), softplus para as derivadas, que são fixadas em 1 nas bordas para emendar suavemente com as caudas lineares.</aside>
+</section>

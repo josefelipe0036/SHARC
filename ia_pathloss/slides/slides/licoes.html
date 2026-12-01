@@ -1,0 +1,14 @@
+<section id="licoes">
+<p class="eyebrow">O QUE A MATRIZ ENSINOU</p>
+<h2>Quatro ajustes que deixaram a IA confiável</h2>
+<div class="row" style="align-items:stretch">
+<div class="card"><p class="step">DADOS</p><h3>600 a 1 000 snapshots</h3><p class="body">Enlaces com o sistema têm poucos percursos por snapshot. Com 200 de treino, quase todos reprovaram; com 700, todos passaram.</p></div>
+<div class="card"><p class="step">VERIFICAÇÃO</p><h3>Com poder estatístico</h3><p class="body">No P.619, a validação viu 0,17 dB e a auditoria, 0,72 dB. Agora, sem dados suficientes, a verificação recusa a IA.</p></div>
+</div>
+<div class="row" style="align-items:stretch; margin-top:28px">
+<div class="card"><p class="step">ENSEMBLE DE 3</p><h3>Menos dependência da semente</h3><p class="body">Dispersão do erro 3 a 5 vezes menor. No terreno, o P1 foi de −2,3 para −1,65 dB, dentro do ruído.</p></div>
+<div class="card"><p class="step">BUGS DO SHARC</p><h3>Quatro corrigidos</h3><p class="body">P.619 sem percurso visível, uplink, TVRO e estação terrena aleatória: todos quebravam a simulação.</p></div>
+</div>
+<p class="foot">Também: lote adaptativo no treino com poucos dados (P.619: de 0,9 s para 37 s de treino)</p>
+<aside>Esses ajustes vieram de testar a IA fora dos três cenários do estudo original. Os dois mais importantes são de segurança: com poucos dados, a IA podia ser aprovada sem ter como provar a qualidade; agora a verificação exige erro-padrão da média de no máximo metade de max_w1_db e, se não houver dados, mantém o modelo real. Os bugs do SHARC foram corrigidos em commits separados, cada um com teste.</aside>
+</section>

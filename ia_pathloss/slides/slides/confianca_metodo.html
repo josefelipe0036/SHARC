@@ -1,0 +1,11 @@
+<section id="confianca_metodo">
+<p class="eyebrow">NÍVEL DE CONFIANÇA · O TESTE</p>
+<h2>A IA é distinguível de uma nova rodada do SHARC?</h2>
+<div class="col">
+<div class="mathbox ia"><p class="math md">Δ = W₁( <span class="ia-t">IA</span><span>A</span> , <span class="sharc-t">SHARC</span><span>B</span> ) − W₁( <span class="sharc-t">SHARC</span><span>A</span> , <span class="sharc-t">SHARC</span><span>B</span> )</p><p class="small" style="margin-top:6px">A = snapshots 3 001 a 6 500, B = 6 501 a 10 000. Os dois termos comparam amostras independentes do mesmo tamanho. Se Δ ≈ 0, a IA fica tão perto do SHARC quanto o próprio SHARC com outra semente.</p></div>
+<div class="mathbox"><p class="math md">IC 95 %:  bootstrap em blocos, com 300 reamostragens de snapshots inteiros, e IA e SHARC reamostrados juntos</p></div>
+<div class="mathbox"><p class="math md">DKW:  P( sup | <i>F</i>ₙ − <i>F</i> | &gt; <i>ε</i> ) ≤ 2 exp(−2<i>nε</i>²)   ⟹   <i>ε</i>₉₅ = √( ln 40 / 2<i>n</i> )</p><p class="small" style="margin-top:6px">Faixa que o PIT da IA não deve ultrapassar: 0,016 contando snapshots (conservador) e 0,0012 contando enlaces independentes (otimista).</p></div>
+</div>
+<p class="foot">Implementação: ia_pathloss/confianca.py · saída: saida/resultados/confianca.json</p>
+<aside>Reamostrar snapshots inteiros, e não enlaces, preserva qualquer dependência entre enlaces do mesmo snapshot (no S2 e no S3 eles compartilham posições de hotspot). Os intervalos de W1 isolados ficam inflados pelo bootstrap, porque amostras repetidas aumentam a distância; na diferença Δ esse efeito se cancela, por isso a decisão usa Δ.</aside>
+</section>

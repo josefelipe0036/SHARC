@@ -1,0 +1,12 @@
+<section id="feito">
+<p class="eyebrow">O QUE FOI FEITO</p>
+<h2>O SHARC gera os dados; a IA aprende só o sorteio do path loss</h2>
+<div class="row" style="align-items:stretch">
+<div class="card in" style="--i:0"><p class="step">1 · SHARC TRADICIONAL</p><h3>10 mil snapshots</h3><p class="body">Para cada enlace de cada snapshot, guarda a posição relativa (x, y) e o path loss que o SHARC sorteou.</p></div>
+<div class="card in" style="--i:1"><p class="step">2 · TREINO</p><h3>Snapshots 1 a 3 000</h3><p class="body">O fluxo aprende a distribuição p(PL | x, y) por máxima verossimilhança. Os snapshots 2 701 a 3 000 servem para a parada antecipada.</p></div>
+<div class="card in" style="--i:2"><p class="step">3 · GERAÇÃO</p><h3>Snapshots 3 001 a 10 000</h3><p class="body">Nas posições desses 7 mil snapshots, a IA sorteia um path loss novo. Ela nunca viu esses dados.</p></div>
+<div class="card in" style="--i:3"><p class="step">4 · COMPARAÇÃO</p><h3>IA × SHARC</h3><p class="body">Mede a distância entre as CDFs da IA e do SHARC, e a compara com a distância entre duas rodadas do próprio SHARC.</p></div>
+</div>
+<p class="foot">Código: ia_pathloss/ (gerar_dados.py, fluxo.py, treinar_avaliar.py, confianca.py)</p>
+<aside>O SHARC continua gerando a geometria (posições de BS, UE e estação terrena), que é barata. A IA substitui apenas o cálculo/sorteio do path loss. A divisão é por snapshot, nunca por enlace, para não vazar informação do teste para o treino.</aside>
+</section>

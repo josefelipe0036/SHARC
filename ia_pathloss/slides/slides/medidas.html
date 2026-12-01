@@ -1,0 +1,14 @@
+<section id="medidas" class="alt">
+<p class="eyebrow">COMO MEDIR A DISTÂNCIA AO SHARC</p>
+<h2>Uma medida principal, em dB, e quatro de apoio</h2>
+<div class="mathbox ia"><p class="math">W₁ = ∫ | <span class="ia-t"><i>G</i></span>(<i>t</i>) − <span class="sharc-t"><i>F</i></span>(<i>t</i>) | d<i>t</i>   [dB]</p><p class="small" style="margin-top:6px"><span class="sharc-t"><b>F</b></span> = CDF do path loss no SHARC, <span class="ia-t"><b>G</b></span> = CDF gerada pela IA nas mesmas posições. W₁ é a área entre as duas curvas, ou seja, o deslocamento médio em dB. 0 dB significa distribuições iguais.</p></div>
+<div class="row" style="margin-top:32px">
+<div class="card"><h3>KS</h3><p class="math md">sup | <span class="ia-t"><i>G</i></span> − <span class="sharc-t"><i>F</i></span> |</p><p class="body">A maior distância vertical entre as CDFs.</p></div>
+<div class="card"><h3>Erro de percentil</h3><p class="math md"><span class="ia-t"><i>G</i></span>⁻¹(<i>q</i>) − <span class="sharc-t"><i>F</i></span>⁻¹(<i>q</i>)</p><p class="body">Em <i>q</i> = 0,1 % e 1 %: a cauda que gera interferência.</p></div>
+<div class="card"><h3>W₁ condicional</h3><p class="math md">⅕ Σ W₁(faixa <i>b</i>)</p><p class="body">A IA acerta na posição certa, e não só no agregado?</p></div>
+<div class="card"><h3>Calibração</h3><p class="math md"><i>u</i> = <span class="ia-t"><i>G</i></span>(PL | <i>c</i>)</p><p class="body">Com PL do SHARC, <i>u</i> deve ser Uniforme(0, 1).</p></div>
+</div>
+<p class="note" style="margin-top:32px"><b>Régua:</b> as mesmas medidas entre duas rodadas do próprio SHARC (piso Monte Carlo). A IA não tem como ficar abaixo desse piso.</p>
+<p class="foot">Faixas b: 5 faixas de distância com o mesmo número de enlaces · implementação: ia_pathloss/treinar_avaliar.py</p>
+<aside>W1 foi escolhida como medida principal porque está em dB, a mesma unidade do path loss, e penaliza erros em toda a distribuição, inclusive nas caudas. O KS sozinho é pouco sensível às caudas. O erro de percentil na cauda inferior é o que mais importa para estudos de interferência.</aside>
+</section>

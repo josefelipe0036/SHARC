@@ -1,0 +1,14 @@
+<section id="limites">
+<p class="eyebrow">LIMITES E PRÓXIMOS PASSOS</p>
+<h2>O que este resultado prova e o que não prova</h2>
+<div class="row" style="align-items:stretch">
+<div class="card"><h3>Prova</h3><p class="body">Treinada com parte dos snapshots, a IA reproduz o path loss do SHARC por posição, e o I/N final sai igual.</p></div>
+<div class="card"><h3>Não prova</h3><p class="body">Fidelidade à realidade: ela copia o SHARC. Cada modelo vale para o cenário em que foi treinado.</p></div>
+<div class="card"><h3>Onde ganha tempo</h3><p class="body">No P.452 (com clutter ou terreno) e no P.619. UMa, UMi e FSPL já são rápidos.</p></div>
+</div>
+<div class="row" style="margin-top:32px">
+<div class="card" style="background:var(--navy)"><p class="step" style="color:#F2A0AC">PRÓXIMOS PASSOS</p><p class="body" style="color:var(--mist)">Feitos: IA dentro do SHARC, terreno real por enlace, 16 cenários. Faltam: frequência e alturas como entradas, para um modelo servir a vários cenários; INDOOR; a campanha RAS/ROEN.</p></div>
+</div>
+<p class="foot">Os enlaces são sorteados de forma independente, como o SHARC faz. Nenhum dos dois modela correlação espacial do sombreamento.</p>
+<aside>O ponto honesto: para a CDF agregada do path loss, os próprios snapshots de treino do SHARC já dão uma estimativa razoável. O valor da IA está em gerar path loss para posições novas, snapshot a snapshot, para que o resto da simulação (ganhos de antena, agregação de interferência, INR) rode com muitos snapshots sem pagar o custo da propagação. A campanha RAS/ROEN ainda não foi rodada com o modo IA porque falta a base de dados de BSs nesta máquina.</aside>
+</section>

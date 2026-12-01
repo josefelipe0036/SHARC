@@ -1,0 +1,15 @@
+<section id="tempo" class="alt">
+<p class="eyebrow">TEMPO DE SIMULAÇÃO · S3 (P.452 + CLUTTER) · 10 MIL SNAPSHOTS</p>
+<h2>Com o modo IA dentro do SHARC, a mesma simulação roda até 4,8 vezes mais rápido</h2>
+<div class="col" style="gap:22px">
+<div class="row" style="align-items:center; gap:28px"><p class="body" style="width:440px; color:var(--ink)"><b>Tradicional</b></p><div style="width:1000px; height:56px; background:var(--sharc); border-radius:6px"></div><p class="body" style="color:var(--ink)"><b>12 min 21 s</b></p></div>
+<div class="row" style="align-items:center; gap:28px"><p class="body" style="width:440px; color:var(--ink)"><b>IA treinando na hora</b><br>3 000 snapshots de treino</p><div style="width:525px; height:56px; background:var(--ia); border-radius:6px"></div><p class="body" style="color:var(--ink)"><b>6 min 29 s</b> · 1,9×</p></div>
+<div class="row" style="align-items:center; gap:28px"><p class="body" style="width:440px; color:var(--ink)"><b>IA pré-treinada</b><br>50 snapshots de verificação</p><div style="width:206px; height:56px; background:var(--ia); border-radius:6px"></div><p class="body" style="color:var(--ink)"><b>2 min 33 s</b> · 4,8×</p></div>
+</div>
+<div class="row" style="margin-top:44px">
+<div class="card"><h3>Treinando na hora</h3><p class="body">INR final 0,3 dB acima na média (W₁ = 0,36 dB, KS p = 0,035): diferença pequena, mas detectável.</p></div>
+<div class="card"><h3>Pré-treinada</h3><p class="body">INR final igual à do tradicional (W₁ = 0,10 dB, KS p = 0,94). A auditoria durante a execução mediu W₁ = 0,14 dB.</p></div>
+</div>
+<p class="foot">Mesma semente e mesma máquina (CPU de 4 núcleos) · YAML: ia_pathloss/cenarios/S3_P452_com_modelo_treinado.yaml</p>
+<aside>Tempos medidos pelo próprio SHARC, que não conta o tempo em que a máquina ficou hibernada; o tradicional teve uma pausa de 7,5 horas no snapshot 6 420, descontada. Os modos de IA rodaram em paralelo com o tradicional, então, se há viés, ele é contra a IA. O ganho vem de o P.452 ocupar cerca de 84 % do snapshot: a IA gasta cerca de 2 ms por chamada contra cerca de 70 a 90 ms do modelo real. Comparação da INR feita nos snapshots 3 001 a 10 000, com as mesmas posições nos três modos.</aside>
+</section>
