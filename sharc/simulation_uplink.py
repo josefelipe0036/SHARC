@@ -158,13 +158,23 @@ class SimulationUplink(Simulation):
                 self.coupling_loss_imt[bs, ue]
             # create a list of BSs that serve the interfering UEs
             ue_interf = np.where(bs_to_ue_path_mask[bs])[0]
-            ue_interf = [ui for ui in ue_interf if ui not in ue]
+            ue_interf = ue_interf[~np.isin(ue_interf, ue)]
 
-            # calculate intra system interference
-            interference_per_beam = self.ue.tx_power[ue_interf] - \
+            # calculate intra system interference per beam: an interfering
+            # UE only hits the beam of this BS that uses the same resource
+            # block group (coupling_loss_imt[bs, ui] already uses that beam)
+            interference = self.ue.tx_power[ue_interf] - \
                 self.coupling_loss_imt[bs, ue_interf]
+            interference_lin = np.power(10, 0.1 * interference)
+            interf_rbs = self.bs_to_ue_beam_rbs[ue_interf]
+            serving_rbs = self.bs_to_ue_beam_rbs[ue]
+            interference_per_beam_lin = np.array([
+                np.sum(interference_lin[interf_rbs == rb])
+                for rb in serving_rbs
+            ])
+            # sum 1e-50 so that rx_interference >= -500
             self.bs.rx_interference[bs] = 10 * np.log10(
-                np.power(10, 0.1 * interference_per_beam),
+                interference_per_beam_lin + 1e-50,
             )
 
             # calculate N

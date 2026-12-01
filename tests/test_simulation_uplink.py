@@ -8,6 +8,9 @@ import unittest
 import numpy as np
 import numpy.testing as npt
 import math
+import os
+import tempfile
+import textwrap
 
 from sharc.simulation_uplink import SimulationUplink
 from sharc.parameters.parameters import Parameters
@@ -216,6 +219,8 @@ class SimulationUplinkTest(unittest.TestCase):
         self.assertEqual(self.simulation.link, {0: [0, 1], 1: [2, 3]})
         self.simulation.select_ue(random_number_gen)
         self.simulation.link = {0: [0, 1], 1: [2, 3]}
+        # keep beam resource blocks consistent with the overridden link
+        self.simulation.bs_to_ue_beam_rbs = np.array([0, 1, 0, 1], dtype=int)
 
         # We do not test the selection method here because in this specific
         # scenario we do not want to change the order of the UE's
@@ -455,6 +460,8 @@ class SimulationUplinkTest(unittest.TestCase):
         self.simulation.connect_ue_to_bs()
         self.simulation.select_ue(random_number_gen)
         self.simulation.link = {0: [0, 1], 1: [2, 3]}
+        # keep beam resource blocks consistent with the overridden link
+        self.simulation.bs_to_ue_beam_rbs = np.array([0, 1, 0, 1], dtype=int)
 
         # We do not test the selection method here because in this specific
         # scenario we do not want to change the order of the UE's
@@ -754,6 +761,8 @@ class SimulationUplinkTest(unittest.TestCase):
         self.simulation.connect_ue_to_bs()
         self.simulation.select_ue(random_number_gen)
         self.simulation.link = {0: [0, 1], 1: [2, 3]}
+        # keep beam resource blocks consistent with the overridden link
+        self.simulation.bs_to_ue_beam_rbs = np.array([0, 1, 0, 1], dtype=int)
 
         self.simulation.propagation_imt = PropagationFactory.create_propagation(
             self.param.imt.channel_model,
@@ -1046,6 +1055,163 @@ class SimulationUplinkTest(unittest.TestCase):
             self.param.imt.uplink.attenuation_factor,
         )
         npt.assert_allclose(tput, ref_tput, atol=eps)
+
+    def test_simulation_macrocell_multi_bs_intra_interference(self):
+        """
+        Uplink snapshots in a MACROCELL topology (57 BSs, k=3 UEs per BS).
+
+        Regression test: intra-IMT interference at each BS must be one value
+        per beam (k), summing the interfering UEs that share that beam's
+        resource block group, not one value per interfering UE.
+        """
+        yaml_content = textwrap.dedent("""\
+            general:
+              num_snapshots: 2
+              imt_link: UPLINK
+              system: SINGLE_EARTH_STATION
+              enable_cochannel: true
+              enable_adjacent_channel: false
+              seed: 101
+              overwrite_output: true
+            imt:
+              minimum_separation_distance_bs_ue: 35
+              interfered_with: false
+              frequency: 3500
+              bandwidth: 100
+              rb_bandwidth: 0.18
+              spectral_mask: 3GPP E-UTRA
+              spurious_emissions: -13
+              adjacent_ch_emissions: OFF
+              guard_band_ratio: 0.1
+              topology:
+                type: MACROCELL
+                macrocell:
+                  intersite_distance: 500
+                  wrap_around: false
+                  num_clusters: 1
+              bs:
+                load_probability: 1.0
+                conducted_power: 40
+                height: 25
+                noise_figure: 11
+                ohmic_loss: 0
+                antenna:
+                  array:
+                    normalization: false
+                    element_pattern: M2101
+                    minimum_array_gain: -200
+                    downtilt: 6
+                    element_max_g: 3.65
+                    element_phi_3db: 90
+                    element_theta_3db: 65
+                    n_rows: 8
+                    n_columns: 8
+                    element_horiz_spacing: 0.5
+                    element_vert_spacing: 0.5
+                    element_am: 30
+                    element_sla_v: 30
+                    multiplication_factor: 12
+              ue:
+                k: 3
+                k_m: 1
+                indoor_percent: 0
+                distribution_type: ANGLE_AND_DISTANCE
+                distribution_distance: UNIFORM
+                distribution_azimuth: UNIFORM
+                tx_power_control: true
+                p_o_pusch: -92.2
+                alpha: 0.8
+                p_cmax: 23
+                power_dynamic_range: 56
+                height: 1.5
+                noise_figure: 9
+                ohmic_loss: 0
+                body_loss: 4
+                antenna:
+                  array:
+                    element_pattern: FIXED
+                    element_max_g: -4
+                    n_rows: 1
+                    n_columns: 1
+              uplink:
+                attenuation_factor: 0.4
+                sinr_min: -10
+                sinr_max: 22
+              downlink:
+                attenuation_factor: 0.6
+                sinr_min: -10
+                sinr_max: 30
+              channel_model: UMa
+              shadowing: true
+            single_earth_station:
+              antenna:
+                gain: 0.0
+                pattern: OMNI
+              bandwidth: 100.0
+              channel_model: FSPL
+              frequency: 3500
+              polarization_loss: 0
+              geometry:
+                azimuth:
+                  type: FIXED
+                  fixed: 0
+                elevation:
+                  type: FIXED
+                  fixed: 0
+                height: 15.0
+                location:
+                  type: FIXED
+                  fixed:
+                    x: 20000.0
+                    y: 0.0
+              noise_temperature: 290
+              tx_power_density: -200
+            """)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            yaml_file = os.path.join(tmp_dir, "macrocell_uplink.yaml")
+            with open(yaml_file, "w") as f:
+                f.write(yaml_content)
+            param = Parameters()
+            param.set_file_name(yaml_file)
+            param.read_params()
+
+            simulation = SimulationUplink(param, param.file_name)
+            simulation.initialize()
+            k = param.imt.ue.k
+            for i in range(2):
+                simulation.snapshot(
+                    write_to_file=False, snapshot_number=i + 1, seed=i + 7,
+                )
+
+                bs_active = np.where(simulation.bs.active)[0]
+                self.assertGreater(len(bs_active), 2)
+                mask = simulation.intra_imt_paths.mask.T
+                for bs in bs_active:
+                    ue = np.asarray(simulation.link[bs])
+                    self.assertEqual(simulation.bs.rx_power[bs].shape, (k,))
+                    self.assertEqual(
+                        simulation.bs.rx_interference[bs].shape, (k,),
+                    )
+                    self.assertEqual(simulation.bs.sinr[bs].shape, (k,))
+                    self.assertTrue(np.all(np.isfinite(simulation.bs.sinr[bs])))
+
+                    # brute-force reference: sum interferers on the same RB
+                    ue_interf = np.where(mask[bs])[0]
+                    ue_interf = ue_interf[~np.isin(ue_interf, ue)]
+                    ref = []
+                    for serving_ue in ue:
+                        rb = simulation.bs_to_ue_beam_rbs[serving_ue]
+                        same_rb = ue_interf[
+                            simulation.bs_to_ue_beam_rbs[ue_interf] == rb
+                        ]
+                        self.assertGreater(len(same_rb), 0)
+                        ref.append(10 * np.log10(np.sum(np.power(
+                            10, 0.1 * (simulation.ue.tx_power[same_rb] -
+                                       simulation.coupling_loss_imt[bs, same_rb]),
+                        ))))
+                    npt.assert_allclose(
+                        simulation.bs.rx_interference[bs], ref, atol=1e-6,
+                    )
 
 
 if __name__ == '__main__':
