@@ -1,0 +1,616 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\IEEEkeywordsname}{Palavras-chave}
+\newcommand{\Wone}{W_1}
+\newcommand{\Nrm}{\mathcal{N}}
+% quadro "como ler" dos resultados
+\newcommand{\comoler}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{\footnotesize\textbf{Como ler.} #1}}\par\smallskip}
+
+\begin{document}
+
+\title{Fluxos Normalizadores Condicionais como Substitutos Autocertificados da Perda de Percurso em Simulações Monte Carlo de Compartilhamento de Espectro}
+
+\author{José~Felipe%
+\thanks{J. Felipe está com [Instituição, Cidade, País] (e-mail: [e-mail]).}%
+\thanks{Manuscrito recebido em [data]; revisado em [data].}}
+
+\markboth{[Nome da revista], Vol.~XX, N.~X, [Mês]~2026}%
+{Felipe: Fluxos Normalizadores como Substitutos da Perda de Percurso em Simulações Monte Carlo}
+
+\maketitle
+
+\begin{abstract}
+Simuladores Monte Carlo usados em estudos de compartilhamento e compatibilidade de espectro, como o simulador de código aberto SHARC, sorteiam dezenas de milhares de cenários aleatórios (\emph{snapshots}). Em modelos de propagação como o ITU-R P.452 com perda por obstrução (\emph{clutter}) ou com o relevo real de cada enlace, o cálculo da perda de percurso domina o tempo da simulação. Como a perda de percurso de um enlace é uma variável aleatória (visada direta ou não, sombreamento, porcentagem de tempo, clutter), um substituto aprendido precisa reproduzir a sua \emph{distribuição} condicional, e não só a média. Este trabalho propõe um substituto treinado \emph{durante} a simulação: os primeiros snapshots usam os modelos de propagação reais; um fluxo normalizador condicional pequeno (uma transformação afim seguida de splines racionais-quadráticas monótonas, com cerca de 7\,500 parâmetros) aprende $p(\mathrm{PL}\mid\text{geometria})$ por máxima verossimilhança; e os snapshots restantes sorteiam a perda de percurso a partir dele. Cada modelo passa por uma verificação estatística de qualidade em snapshots que não foram usados no treino. Ela confere a distância de Wasserstein-1, os erros de percentil comparados com o seu ruído de amostragem, o poder estatístico da própria verificação e a velocidade; se alguma condição falha, a simulação mantém o modelo real. Em três cenários de referência (UMa, UMi e P.452 com clutter, a 3,5~GHz), o fluxo treinado com 3\,000 snapshots reproduz a perda de percurso de 7\,000 snapshots que ele nunca viu com $\Wone$ de 0,06 a 0,24~dB, contra 2,3 a 3,4~dB de um modelo gaussiano de log-distância; um teste com bootstrap em blocos não consegue distingui-lo de uma nova execução do SHARC no UMa e no P.452. No resultado final de um estudo P.452 com 10\,000 snapshots, a razão interferência/ruído é estatisticamente igual à da simulação tradicional (KS, $p=0{,}94$), com a simulação 4,8 vezes mais rápida usando um modelo pré-treinado. Com entradas de Fourier da posição, o substituto também aprende o efeito do relevo real (erro por local de 0,86~dB, contra um piso Monte Carlo de 0,70~dB). Em 16 cenários, a verificação aprovou 15 e rejeitou o único que não conseguia certificar.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Simulação Monte Carlo, compartilhamento de espectro, perda de percurso, ITU-R P.452, fluxos normalizadores, modelos substitutos, modelos generativos, quantificação de incerteza, IMT.
+\end{IEEEkeywords}
+
+\section{Introdução}
+\IEEEPARstart{O}{s} estudos de compartilhamento e compatibilidade entre redes IMT (\emph{International Mobile Telecommunications}, o 4G e o 5G) e outros serviços de radiocomunicação, como estações terrenas de satélite e radioastronomia, costumam ser feitos com simuladores Monte Carlo. A ideia é simples: como não é possível testar todas as situações reais, o simulador sorteia muitas situações possíveis e mede a interferência em cada uma.
+
+Cada sorteio é um \emph{snapshot}. Em cada snapshot o simulador sorteia as posições das estações-base (BSs) e dos terminais (UEs), o apontamento das antenas, as partes aleatórias dos modelos de propagação e a alocação de recursos. O resultado do estudo é a distribuição, ao longo dos snapshots, de grandezas como a razão interferência/ruído (INR) num receptor vítima, ou a razão sinal/(interferência + ruído) (SINR) dos enlaces IMT.
+
+O SHARC~\cite{sharc} é um simulador de código aberto desse tipo, usado em estudos do ITU-R. Ele segue a Recomendação ITU-R M.2101~\cite{itur_m2101} para modelar a rede IMT e implementa modelos de propagação como o UMa e o UMi do 3GPP~\cite{3gpp38900}, o ITU-R P.452~\cite{itur_p452}, o P.2108~\cite{itur_p2108} e o P.619~\cite{itur_p619}.
+
+\subsection{O problema}
+As conclusões de um estudo dependem das caudas dessas distribuições; por exemplo, a porcentagem do tempo em que a INR passa de um limite. Por isso são necessários muitos snapshots. Em alguns modelos de propagação, o tempo do snapshot é dominado pelo cálculo da perda de percurso. Com o P.452, porcentagem de tempo aleatória e clutter do P.2108, esse cálculo ocupou 84\,\% do tempo do snapshot nas nossas medições, e usar o perfil de relevo real de cada enlace o torna ainda mais caro.
+
+\subsection{Por que não basta uma regressão}
+Substituir o modelo de propagação por uma aproximação aprendida (um \emph{substituto}) é atraente. Mas a abordagem mais comum, aprender um valor de perda para cada geometria (regressão), não serve aqui, porque numa mesma geometria a perda de percurso é uma \emph{variável aleatória}:
+\begin{itemize}
+\item no UMa, ela é uma mistura de duas distribuições, uma com visada direta (LOS) e outra sem (NLOS), cujos pesos mudam com a distância;
+\item no P.452, a porcentagem de tempo $p$ e a perda por clutter são sorteadas para cada enlace.
+\end{itemize}
+Trocar o sorteio pela média eliminaria justamente a cauda de perdas baixas, que é a que produz a interferência. O substituto precisa então ser um \emph{modelo generativo condicional}: algo que, dada a geometria $\bm c$ do enlace, sorteie valores de perda com a mesma distribuição $p(\mathrm{PL}\mid\bm c)$ do modelo real.
+
+\subsection{Contribuições}
+\begin{enumerate}
+\item \textbf{Um modelo que aprende a distribuição inteira.} Um fluxo normalizador condicional~\cite{rezende2015,dinh2017,papamakarios2021} com camadas de spline racional-quadrática~\cite{durkan2019}, que tem verossimilhança exata e amostragem analítica e é pequeno o bastante (cerca de 7\,500 parâmetros) para ser treinado em CPU em um a três minutos.
+\item \textbf{Treino durante a simulação.} O simulador coleta geometria e perda nos primeiros snapshots, treina o fluxo, certifica-o e sorteia a perda dos snapshots restantes. Todo o resto do snapshot (ganhos de antena, soma da interferência, SINR e INR) continua igual.
+\item \textbf{Uma verificação estatística de qualidade.} Ela decide, para cada modelo de propagação, se o substituto pode ser usado, e inclui uma checagem do \emph{poder} estatístico da própria validação, uma calibração do nível médio, conjuntos de modelos (ensembles) e um critério de velocidade. Quando a verificação reprova, a simulação mantém o modelo real, sem erro.
+\item \textbf{Uma avaliação contra o próprio simulador.} Usamos um piso Monte Carlo (a distância entre duas execuções do simulador), um teste de indistinguibilidade com bootstrap em blocos, comparações de INR e SINR no resultado final, relevo real e uma matriz de 16 cenários.
+\end{enumerate}
+
+A Seção~\ref{sec:conceitos} explica os conceitos usados no restante do texto, a Seção~\ref{sec:problema} formula o problema, a Seção~\ref{sec:metodo} descreve o método, a Seção~\ref{sec:avaliacao} define as medidas, a Seção~\ref{sec:config} descreve os cenários e explica cada parâmetro, a Seção~\ref{sec:resultados} traz os resultados, a Seção~\ref{sec:discussao} discute os limites e a Seção~\ref{sec:conclusao} conclui. O Apêndice~\ref{ap:glossario} reúne um glossário.
+
+\section{Conceitos Básicos}\label{sec:conceitos}
+
+\subsection{Simulação Monte Carlo e snapshots}
+Um snapshot é um retrato instantâneo da rede: uma configuração sorteada de posições, apontamentos e perdas. O SHARC sorteia $N$ snapshots independentes, cada um com a sua semente (\emph{seed}). Como cada snapshot depende só da sua semente, duas execuções com a mesma semente principal têm as mesmas posições em todos os snapshots. Usamos isso para comparar a simulação com e sem o substituto nas mesmas condições.
+
+\subsection{Perda de percurso e por que ela é aleatória}
+A perda de percurso (\emph{path loss}, PL) é a atenuação, em dB, que o sinal sofre entre o transmissor e o receptor, sem contar os ganhos das antenas. A parte determinística depende da distância e da frequência (no espaço livre, $20\log_{10}d+20\log_{10}f-27{,}55$, com $d$ em metros e $f$ em MHz). As partes aleatórias variam com o modelo:
+\begin{itemize}
+\item \textbf{UMa e UMi:} o enlace pode ter visada direta (LOS) ou não (NLOS), com probabilidade que cai com a distância; e há o sombreamento, uma variação aleatória gaussiana em dB (desvio de 4~dB em LOS e 6~dB em NLOS no UMa) que representa prédios e árvores entre as estações;
+\item \textbf{P.452:} a perda depende da porcentagem de tempo $p$ (a perda que não é excedida em $p$\,\% do tempo, por efeitos como dutos troposféricos); no SHARC, $p$ pode ser sorteada para cada enlace;
+\item \textbf{P.2108:} a perda por clutter (prédios e vegetação perto das antenas) é sorteada para uma porcentagem de locais aleatória.
+\end{itemize}
+
+\subsection{Distribuição, CDF, percentil e cauda}
+A função de distribuição acumulada (CDF) $F(t)=P(\mathrm{PL}\le t)$ dá a fração de enlaces com perda até $t$~dB. O percentil $q$ é o valor $F^{-1}(q)$ abaixo do qual ficam $q$\,\% dos enlaces. A \emph{cauda inferior} (percentis de 0,1 a 5\,\%) reúne os enlaces de perda baixa, que geram a interferência mais forte; por isso os gráficos deste artigo mostram a cauda também em escala logarítmica.
+
+\subsection{Modelo generativo e fluxo normalizador}
+Um \emph{modelo generativo} aprende a sortear valores com a mesma distribuição dos dados. Um \emph{fluxo normalizador}~\cite{papamakarios2021} faz isso com uma função invertível: ele aprende a transformar a perda de percurso numa variável gaussiana padrão, e, para sortear, faz o caminho inverso, transformando um número sorteado da gaussiana numa perda. Como a função é invertível e derivável, a densidade de probabilidade do modelo pode ser calculada exatamente, e o treino é uma maximização direta da verossimilhança.
+
+\section{Formulação do Problema}\label{sec:problema}
+Uma execução do SHARC tem $N$ snapshots, indexados por $n$. No snapshot $n$, para cada par ativo de estações $k$ (um \emph{percurso}), o simulador calcula uma perda $L_{n,k}$ em dB, chamando o modelo de propagação com a geometria do par e, em alguns modelos, com os ganhos de antena. Chamamos de $\bm c_{n,k}\in\mathbb R^{d}$ o vetor de características (entradas) do percurso, descrito na Seção~\ref{sec:entradas}. O modelo de propagação define uma distribuição condicional
+\begin{equation}
+L_{n,k}\mid \bm c_{n,k} \sim F(\,\cdot\mid \bm c_{n,k}),
+\end{equation}
+isto é, para uma geometria fixa, a perda é sorteada de $F$. O SHARC sorteia as partes aleatórias de percursos diferentes de forma independente.
+
+Um exemplo concreto: o UMa de~\cite{3gpp38900}, como implementado no SHARC, dá
+\begin{equation}\label{eq:uma}
+p(L\mid \bm c)=\pi(d)\,\Nrm\!\left(L;\mu_{\mathrm{L}}(d),4^2\right)+\left[1-\pi(d)\right]\Nrm\!\left(L;\mu_{\mathrm{N}}(d),6^2\right).
+\end{equation}
+Nessa expressão:
+\begin{itemize}
+\item $d$ é a distância horizontal (2D) entre as estações;
+\item $\pi(d)$ é a probabilidade de visada direta, que cai com a distância;
+\item $\mu_{\mathrm L}(d)$ e $\mu_{\mathrm N}(d)$ são as perdas médias em LOS e em NLOS;
+\item $\Nrm(L;\mu,\sigma^2)$ é a densidade gaussiana de média $\mu$ e variância $\sigma^2$; os desvios de 4 e 6~dB são o sombreamento.
+\end{itemize}
+É uma distribuição com dois picos, cuja forma muda com $d$. Uma única gaussiana não consegue representá-la.
+
+\textbf{O objetivo} é um modelo $G(\,\cdot\mid\bm c)$, barato de sortear, tal que, ao trocar os sorteios $L_{n,k}\sim F$ dos snapshots $n>T$ por sorteios $\tilde L_{n,k}\sim G$, as distribuições dos resultados da simulação (INR, SINR) não mudem além do ruído Monte Carlo. $G$ é aprendido só com os percursos dos primeiros $T$ snapshots, na mesma execução. Como o SHARC sorteia os percursos de forma independente dada a geometria, basta acertar a distribuição condicional de cada percurso, $F(\cdot\mid\bm c)$, para reproduzir o comportamento conjunto do snapshot.
+
+\section{Método}\label{sec:metodo}
+
+\subsection{O fluxo normalizador condicional}\label{sec:fluxo}
+\paragraph{Padronização} Primeiro, a perda é padronizada: $\ell=(L-m)/s$, em que $m$ e $s$ são a média e o desvio-padrão do conjunto de treino. Isso deixa os valores em torno de zero, na escala em que a rede trabalha melhor.
+
+\paragraph{A ideia do fluxo} O fluxo leva $\ell$ a uma variável latente $z$ com uma função invertível e derivável $f_\theta(\cdot;\bm c)$, cujos parâmetros $\theta$ são aprendidos e que depende da geometria $\bm c$:
+\begin{equation}
+z=f_\theta(\ell;\bm c),\qquad z\sim\Nrm(0,1).
+\end{equation}
+Pela fórmula de mudança de variáveis, a densidade de $\ell$ é exata:
+\begin{equation}\label{eq:cov}
+p_\theta(\ell\mid\bm c)=\varphi\!\left(f_\theta(\ell;\bm c)\right)\left|\frac{\partial f_\theta(\ell;\bm c)}{\partial \ell}\right|.
+\end{equation}
+Aqui $\varphi$ é a densidade da gaussiana padrão. O segundo fator (o módulo da derivada) corrige o quanto a função estica ou comprime o eixo: onde $f_\theta$ é íngreme, muitos valores de $z$ correspondem a poucos valores de $\ell$, e a densidade de $\ell$ é alta.
+
+\paragraph{As camadas} Usamos
+\begin{equation}
+f_\theta=S_J\circ\cdots\circ S_1\circ A,\qquad A(\ell)=\frac{\ell-\mu_\theta(\bm c)}{\sigma_\theta(\bm c)}.
+\end{equation}
+Primeiro vem uma camada afim $A$, que desloca e escala a perda conforme a geometria. Ela sozinha já é o modelo clássico ``log-distância mais sombreamento gaussiano'', com média e desvio que dependem da geometria. Depois vêm $J$ camadas de spline racional-quadrática (RQS)~\cite{durkan2019}, que entortam a distribuição para representar assimetria e mais de um pico.
+
+\paragraph{A spline racional-quadrática} Cada spline $S$ é uma função crescente que leva o intervalo $[-B,B]$ nele mesmo, dividida em $K$ trechos (\emph{bins}). Cada trecho tem um ponto inicial $(x_k,y_k)$ (os nós), largura $w_k$, altura $h_k$ e derivadas positivas $\delta_k$ e $\delta_{k+1}$ nos seus extremos. Fora de $[-B,B]$ a spline é a identidade (caudas lineares). Dentro do trecho $k$, com a posição relativa $\xi=(\ell-x_k)/w_k\in[0,1]$ e a inclinação média $s_k=h_k/w_k$,
+\begin{align}
+S(\ell)&=y_k+\frac{h_k\left[s_k\xi^2+\delta_k\xi(1-\xi)\right]}{s_k+\left(\delta_{k+1}+\delta_k-2s_k\right)\xi(1-\xi)},\label{eq:rqs}\\
+S'(\ell)&=\frac{s_k^2\left[\delta_{k+1}\xi^2+2s_k\xi(1-\xi)+\delta_k(1-\xi)^2\right]}{\left[s_k+\left(\delta_{k+1}+\delta_k-2s_k\right)\xi(1-\xi)\right]^2}.\label{eq:rqsd}
+\end{align}
+Por que essa forma funciona:
+\begin{itemize}
+\item \textbf{É crescente.} Como $w_k$, $h_k$ e $\delta_k$ são positivos, o numerador e o denominador de~(\ref{eq:rqsd}) são positivos; logo $S'>0$, e a função é invertível.
+\item \textbf{A inversa é exata e barata.} Isolar $\xi$ em~(\ref{eq:rqs}) leva a uma equação do segundo grau, resolvida pela fórmula de Bhaskara. Assim, sortear é direto: $z\sim\Nrm(0,1)$ e $\ell=f_\theta^{-1}(z;\bm c)$.
+\item \textbf{A emenda é suave.} As larguras e alturas saem de uma \emph{softmax} (que as torna positivas e somando $2B$), com um tamanho mínimo de $10^{-3}$; as derivadas internas saem de uma \emph{softplus} mais $10^{-3}$; e as derivadas das pontas são fixadas em 1, para a spline se juntar sem quina às caudas lineares.
+\end{itemize}
+
+\paragraph{De onde vêm os parâmetros} Todos os parâmetros (a média $\mu_\theta$, o $\log\sigma_\theta$ e os $3K-1$ números de cada spline: $K$ larguras, $K$ alturas e $K-1$ derivadas internas) saem de uma única rede neural (perceptron de múltiplas camadas, MLP) que recebe $\bm c$. Ela tem duas camadas ocultas de $H$ neurônios com ativação SiLU. Com $d=3$ entradas, $H=64$, $J=2$ e $K=8$, a rede tem $2+J(3K-1)=48$ saídas e
+\[
+(3\cdot64+64)+(64\cdot64+64)+(64\cdot48+48)=7\,536
+\]
+pesos. A última camada começa com pesos zero, de modo que o treino parte da gaussiana padrão.
+
+\paragraph{Verificação numérica} Conferimos que a inversa reconstrói a entrada com erro de $10^{-13}$, que $\log|S'|$ coincide com a derivada numérica e que a densidade integra a 1.
+
+\subsection{As entradas do modelo}\label{sec:entradas}
+As entradas $\bm c$ são calculadas a partir da geometria que o SHARC já tem para cada par de estações $(a,b)$, com as mesmas distâncias que os modelos de propagação usam (inclusive o \emph{wrap-around}, quando ligado):
+\begin{itemize}
+\item $\log_{10} d_{3\mathrm D}$, $\log_{10} d_{2\mathrm D}$ e o ângulo de elevação do percurso, porque a perda cresce com o logaritmo da distância;
+\item as alturas $h_a$, $h_b$ das antenas e os indicadores de estação em ambiente interno;
+\item nos modelos que usam ganhos de antena (P.452, P.619), os ganhos $G_a$, $G_b$ do percurso (a média entre feixes, quando a perda é por percurso);
+\item opcionalmente (\emph{posição absoluta}), as coordenadas $(x_a,y_a,x_b,y_b)$ e, para cada estação e cada período $P$ do conjunto $\mathcal P$, as \emph{entradas de Fourier}~\cite{tancik2020}
+\begin{equation}\label{eq:fourier}
+\sin\frac{2\pi u}{P},\;\cos\frac{2\pi u}{P},\quad u\in\left\{x,\,y,\,\tfrac{x+y}{\sqrt2},\,\tfrac{x-y}{\sqrt2}\right\}.
+\end{equation}
+\end{itemize}
+\textbf{Por que as entradas de Fourier.} Uma rede pequena que recebe só $x$ e $y$ aprende bem variações suaves, mas tem dificuldade com variações rápidas no espaço, como as causadas por um morro. Senos e cossenos da posição em várias escalas (de 6 a 48~km, com $\mathcal P=\{48,24,12,6\}$~km) dão à rede uma ``régua'' em cada escala; as quatro direções ($x$, $y$ e as duas diagonais) evitam privilegiar uma orientação. São 32 entradas por estação.
+
+Todas as entradas são padronizadas com a média e o desvio do treino, e as que são constantes no treino (alturas fixas, ou as entradas de Fourier de uma estação terrena fixa) são descartadas. O log da distância vem primeiro porque a calibração (Seção~\ref{sec:calibracao}) o usa para definir faixas de distância.
+
+\subsection{Treino}
+Os parâmetros são ajustados por máxima verossimilhança, minimizando a log-verossimilhança negativa média
+\begin{equation}
+\mathcal L(\theta)=-\frac{1}{N_{\mathrm f}}\sum_{i=1}^{N_{\mathrm f}}\log p_\theta(\ell_i\mid\bm c_i),
+\end{equation}
+em que $N_{\mathrm f}$ é o número de percursos de ajuste. Minimizar $\mathcal L$ equivale a minimizar a divergência de Kullback--Leibler da distribuição do simulador para a do modelo: o modelo é empurrado a dar probabilidade alta onde o simulador gera dados. As escolhas de otimização são:
+\begin{itemize}
+\item \textbf{Otimizador:} Adam~\cite{kingma2015}, com passo inicial de $3\times10^{-3}$, reduzido à metade quando a perda de validação para de cair por quatro épocas, e corte da norma do gradiente em 5 (para evitar passos instáveis).
+\item \textbf{Lotes e parada:} lotes de 2\,048 percursos e parada antecipada depois de 12 épocas sem melhora, guardando a melhor época, com no máximo 200 épocas.
+\item \textbf{Conjuntos pequenos:} quando há poucos percursos, o lote é reduzido para garantir pelo menos 50 passos de otimização por época. Sem essa regra, um conjunto de 7\,000 percursos dava quatro passos por época, e a parada antecipada encerrava o treino com cerca de 50 passos, longe da convergência (Seção~\ref{sec:ablacoes}).
+\end{itemize}
+
+\textbf{Divisão dos dados.} Os snapshots de treino $1,\dots,T$ são divididos por snapshot, nunca por percurso, para que percursos de um mesmo snapshot não fiquem ao mesmo tempo no ajuste e na validação. A fração final $v$ (10\,\% por padrão) é separada para a parada antecipada, a calibração e a verificação. Quando um snapshot tem mais percursos que o orçamento (por padrão, $5\times10^5$ percursos no total, divididos igualmente entre os snapshots de treino), seus percursos são subamostrados uniformemente, com um gerador aleatório próprio, para não alterar os sorteios da simulação.
+
+\subsection{Conjuntos de modelos (ensembles)}
+Inicializações e ordens de lote diferentes levam a fluxos cujo nível médio difere em décimos de dB. Essa diferença quase não aparece na verossimilhança: para uma dispersão de 13~dB, um desvio de 0,3~dB muda a log-verossimilhança em cerca de $3\times10^{-4}$. Por isso treinamos $M$ fluxos com sementes diferentes ($M=3$ por padrão) e sorteamos da mistura com pesos iguais~\cite{lakshminarayanan2017}: cada sorteio escolhe um dos membros ao acaso. A densidade da mistura é $\log p=\operatorname{logsumexp}_m\log p_m-\log M$.
+
+\subsection{Calibração do nível médio}\label{sec:calibracao}
+Os snapshots de validação são divididos em duas metades.
+\begin{enumerate}
+\item Na primeira metade, as perdas sorteadas pelo modelo (quatro sorteios por percurso, para reduzir o ruído) e as reais são comparadas em $B$ faixas de $\log_{10}d_{3\mathrm D}$, cada uma com o mesmo número de percursos. O número de faixas é $B=\min\{10,\lfloor n_{\mathrm{cal}}/20\,000\rfloor\}$, com pelo menos uma: cada faixa tem cerca de 20\,000 percursos, o que dá a média dela com precisão de cerca de 0,1~dB.
+\item O desvio da faixa $b$,
+\begin{equation}
+\Delta_b=\overline{L-\tilde L}\big|_b,
+\end{equation}
+só é aplicado se for estatisticamente significativo, $|\Delta_b|>2\,\widehat{\mathrm{EP}}(\Delta_b)$, em que $\widehat{\mathrm{EP}}$ é o erro-padrão. Senão, a faixa não é corrigida. Essa regra impede que a calibração acrescente ruído quando há poucos dados.
+\item Na geração, cada sorteio recebe a correção da sua faixa.
+\end{enumerate}
+A segunda metade da validação é usada só na verificação, que assim julga o modelo calibrado em dados que a calibração não viu.
+
+\subsection{A verificação de qualidade}\label{sec:gate}
+Na segunda metade da validação, um sorteio por percurso é comparado com as perdas reais. O substituto só é aceito para um modelo de propagação se \emph{todas} as condições abaixo valerem:
+\begin{enumerate}
+\item \textbf{Distância entre as CDFs:} $\Wone\le\tau_W$ (0,5~dB por padrão).
+\item \textbf{Percentis, descontado o ruído:} para cada percentil $q\in\{1,5,50,95,99\}\,\%$, $|\hat Q_G(q)-\hat Q_F(q)|-2\,\mathrm{EP}_q\le\tau_P$ (1~dB por padrão), em que $\mathrm{EP}_q$ é o erro-padrão da diferença entre duas estimativas independentes do percentil, obtido por bootstrap~\cite{efron1993} das perdas reais. Sem esse desconto, percentis extremos estimados com poucos dados reprovariam o modelo só por ruído.
+\item \textbf{Poder estatístico da verificação:} o erro-padrão da média das perdas reais no conjunto de verificação, $s/\sqrt{n_{\mathrm{ver}}}$, tem de ser no máximo $\tau_W/2$. Se for maior, um $\Wone$ baixo não prova nada (o próprio ruído da média já seria da ordem da tolerância), e a verificação informa que o conjunto de validação é pequeno demais.
+\item \textbf{Velocidade} (opcional, ligada por padrão): o substituto tem de ser mais rápido que o modelo real. O tempo do substituto por chamada (cálculo das entradas, medido durante a coleta, mais um sorteio do tamanho típico de uma chamada) é comparado com o tempo medido do modelo real.
+\end{enumerate}
+Se alguma condição falha, a simulação mantém o modelo real nos snapshots restantes e registra o motivo. Um modelo também fica intocado se a sua saída não é uma matriz no formato dos percursos (por exemplo, o HDFSS, que devolve várias matrizes), se nenhum percurso foi coletado, ou se a coleta falha.
+
+\subsection{Integração no SHARC}
+O substituto é ligado com um bloco \texttt{general.ia\_path\_loss} no arquivo YAML do cenário, ou com os campos correspondentes da interface gráfica. Na inicialização, o método \texttt{get\_path\_loss} de cada modelo de propagação escolhido (IMT--IMT e IMT--sistema) é envolvido, assim como os métodos \texttt{snapshot} e \texttt{finalize} da simulação. O envoltório é transparente para todos os outros atributos, de modo que o resto do simulador continua vendo os objetos originais. A Fig.~\ref{fig:pipeline} mostra o protocolo:
+\begin{itemize}
+\item \emph{Coleta} (snapshots $1..T$): o modelo real roda, e as entradas e perdas dos percursos válidos são guardadas.
+\item \emph{Treino e certificação} (início do snapshot $T+1$): ensemble, calibração e verificação, para cada modelo de propagação.
+\item \emph{Geração} (snapshots $T+1..N$): as perdas são sorteadas do fluxo, com um gerador aleatório derivado da semente do snapshot, do índice do modelo e do número da chamada, o que torna a execução reprodutível.
+\item \emph{Auditoria} (opcional): a cada $A$ snapshots com o substituto, o modelo real também roda (o resultado dele não é usado), para medir o erro durante a simulação.
+\item \emph{Relatório}: um arquivo JSON (modo final e motivo, entradas, medidas da validação e da auditoria, tempos por chamada, tempo economizado estimado), os modelos treinados e uma figura com as CDFs do substituto e do modelo real.
+\end{itemize}
+Um modelo treinado pode ser reaproveitado com \texttt{pretrained\_dir}: nada é treinado, e os primeiros $T$ snapshots só certificam o modelo carregado, com a mesma verificação.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 3mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=8mm, text width=27mm, fill=#1},
+  box/.default={white},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box=blue!6] (collect) {Snapshots $1..T$\\modelo real\\coleta $(\bm c,L)$};
+\node[box=blue!6, right=of collect] (train) {Treino de $M$ fluxos\\(máx.\ verossimilhança)};
+\node[box=blue!6, below=of train] (cal) {Calibração do\\nível médio (metade 1)};
+\node[box=orange!12, below=of cal] (gate) {Verificação (metade 2):\\$\Wone$, percentis,\\poder, velocidade};
+\node[box=green!10, below left=6mm and -8mm of gate] (gen) {Snapshots $T{+}1..N$:\\$L\sim G(\cdot\mid\bm c)$};
+\node[box=red!8, below right=6mm and -8mm of gate] (real) {Snapshots $T{+}1..N$:\\mantém o modelo real};
+\node[box, below=14mm of gate] (report) {Relatório: JSON,\\modelos (.pt), figura};
+\draw[arr] (collect) -- (train);
+\draw[arr] (train) -- (cal);
+\draw[arr] (cal) -- (gate);
+\draw[arr] (gate) -- node[left, font=\scriptsize]{passa} (gen);
+\draw[arr] (gate) -- node[right, font=\scriptsize]{falha} (real);
+\draw[arr] (gen) -- (report);
+\draw[arr] (real) -- (report);
+\draw[arr, dashed] (gen.west) -| node[pos=0.25, above, font=\scriptsize]{auditoria a cada $A$} (collect.south);
+\end{tikzpicture}
+\caption{Protocolo do substituto durante a simulação, para um modelo de propagação. Ganhos de antena, soma da interferência e SINR/INR são calculados pelo SHARC normalmente em todos os snapshots.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Relevo real por enlace no P.452}
+O SHARC usa relevo real por meio de uma base de dados de BSs, calculando a perda P.452 de cada BS uma única vez, antes da simulação. Para avaliar o substituto num caso em que o relevo entra no laço de snapshots, acrescentamos ao modelo P.452 uma opção (\texttt{per\_link\_terrain}) que, a cada snapshot:
+\begin{enumerate}
+\item converte as coordenadas das estações no simulador para latitude e longitude (referencial ENU de Terra esférica centrado na topologia IMT);
+\item lê o perfil de relevo entre o interferente e a vítima a cada 100~m, a partir de um GeoTIFF (SRTM~\cite{farr2007srtm} com resolução de 50~m nos nossos testes);
+\item roda o P.452 sobre esse perfil, uma chamada por percurso, com os sorteios do próprio modelo.
+\end{enumerate}
+
+\section{Como Medimos a Qualidade}\label{sec:avaliacao}
+Sejam $F$ e $G$ as CDFs empíricas das perdas reais e das geradas nos mesmos percursos.
+
+\paragraph{Distância de Wasserstein-1 (medida principal)} $\Wone=\int|G(t)-F(t)|\,dt$~\cite{villani2009}, em dB. É a área entre as duas CDFs. Ela se lê como o deslocamento médio, em dB, necessário para transformar uma distribuição na outra: se a IA errasse exatamente 0,5~dB para cima em todos os percursos, $\Wone$ seria 0,5~dB. Escolhemos $\Wone$ como medida principal porque ela está na mesma unidade da perda e considera a distribuição inteira, inclusive as caudas.
+
+\paragraph{Kolmogorov--Smirnov} $\mathrm{KS}=\sup_t|G(t)-F(t)|$, a maior distância vertical entre as CDFs, entre 0 (iguais) e 1 (sem sobreposição). É pouco sensível às caudas.
+
+\paragraph{Erro de percentil} $G^{-1}(q)-F^{-1}(q)$, para $q\in\{0{,}1;\,1;\,5;\,50;\,95;\,99;\,99{,}9\}\,\%$. Um erro negativo no P1 significa que a IA gera perdas um pouco menores que as reais na cauda inferior, isto é, superestima a interferência mais forte (um erro conservador).
+
+\paragraph{$\Wone$ condicional} A média de $\Wone$ em cinco faixas de distância com o mesmo número de percursos (com relevo, em células de $3\times3$~km). Ela verifica se a IA acerta \emph{no lugar certo}, e não só no agregado: erros que se compensam entre faixas desaparecem na CDF global, mas não aqui.
+
+\paragraph{Calibração (PIT)} A transformada integral de probabilidade~\cite{gneiting2007}, $u=G(L\mid\bm c)$, calculada nas perdas reais, tem de ser uniforme em $[0,1]$ se o modelo estiver bem calibrado. Informamos $\mathrm{KS}(u,\mathcal U(0,1))$ e o comparamos com a faixa de Dvoretzky--Kiefer--Wolfowitz (DKW)~\cite{massart1990}, $\epsilon_{95}=\sqrt{\ln(2/0{,}05)/(2n)}$, o desvio máximo esperado por acaso com 95\,\% de confiança para $n$ amostras.
+
+\paragraph{Duas referências} O \emph{piso Monte Carlo} é a mesma medida entre dois conjuntos independentes de snapshots do próprio SHARC: é o erro que se teria ao rodar o simulador de novo, e a IA não tem como ficar abaixo dele. A \emph{linha de base gaussiana} é o modelo clássico $L=a+b\log_{10}d+\Nrm(0,\sigma^2)$, ajustado com os mesmos dados de treino; ela mostra o que se ganha com um modelo flexível.
+
+\paragraph{Teste de indistinguibilidade} Para decidir se a IA é distinguível de uma nova execução do simulador, dividimos os snapshots de teste em duas metades, $A$ e $B$, e calculamos
+\begin{equation}\label{eq:delta}
+\Delta=\Wone\!\left(G_A,F_B\right)-\Wone\!\left(F_A,F_B\right).
+\end{equation}
+O primeiro termo compara a IA na metade $A$ com o SHARC na metade $B$; o segundo compara o SHARC consigo mesmo nas duas metades. Os dois comparam amostras independentes do mesmo tamanho, então, se a IA fosse perfeita, $\Delta$ seria zero em média. O intervalo de confiança de 95\,\% de $\Delta$ vem de um \emph{bootstrap em blocos}~\cite{kunsch1989}: reamostramos snapshots inteiros (e não percursos soltos, para preservar a dependência entre percursos do mesmo snapshot), 300 vezes, com a IA e o SHARC pareados nos mesmos snapshots. Se o intervalo contém zero, a IA está tão perto do SHARC quanto o SHARC com outra semente.
+
+\section{Configuração dos Experimentos}\label{sec:config}
+
+\subsection{Cenários}
+A Tabela~\ref{tab:cenarios} resume os quatro cenários principais. Os parâmetros comuns, e o que cada um significa, são:
+\begin{itemize}
+\item \textbf{Frequência e banda:} 3,5~GHz, com 100~MHz de banda IMT, enlace de descida (downlink).
+\item \textbf{Topologia:} um único \emph{cluster} (um grupo de células), sem \emph{wrap-around} (técnica que repete a rede ao redor para evitar efeitos de borda), com carga total (todas as BSs ativas).
+\item \textbf{ISD} (\emph{inter-site distance}): distância entre sítios vizinhos de BS; define o tamanho das células.
+\item \textbf{Antena da BS:} o modelo de arranjo da ITU-R M.2101~\cite{itur_m2101}, o mesmo da campanha IMT\_TO\_SES do SHARC: $8\times8$ elementos com espaçamento de meio comprimento de onda; ganho do elemento de 3,65~dBi; largura de feixe de meia potência de $90^\circ$ na horizontal e $65^\circ$ na vertical; relação frente-costas $A_m=30$~dB; atenuação dos lóbulos laterais verticais $\mathrm{SLA}_v=30$~dB; e inclinação mecânica para baixo (\emph{down-tilt}) de $6^\circ$.
+\item \textbf{UEs:} elemento omnidirecional de $-4$~dBi a 1,5~m de altura; $k=3$ UEs por BS, todos em ambiente externo, distribuídos uniformemente em distância e azimute, com separação mínima de 35~m da BS.
+\end{itemize}
+
+A estação terrena (ES) vítima de S3 e S4 tem antena omnidirecional de 0~dBi a 15~m. Os parâmetros do P.452 são:
+\begin{itemize}
+\item \textbf{Porcentagem de tempo $p$:} sorteada uniformemente em $[0,50]$\,\% para cada percurso (\texttt{percentage\_p: RANDOM}), para representar a variação temporal da propagação;
+\item \textbf{Clutter:} perda por clutter terrestre do P.2108 nas duas pontas, com porcentagem de locais aleatória;
+\item \textbf{$\Delta N=60$~unidades-N/km:} gradiente de refratividade da atmosfera, que controla a curvatura dos raios;
+\item \textbf{$N_0=352{,}58$:} refratividade da superfície ao nível do mar;
+\item \textbf{$D_{ct}=100$~km e $D_{cr}=101$~km:} distância do transmissor e do receptor até a costa, que afeta a probabilidade de dutos;
+\item \textbf{$H_{te}=10$~m e $H_{re}=15$~m:} alturas das antenas do transmissor (BS) e do receptor (ES) acima do solo;
+\item \textbf{Ambiente:} polarização horizontal, temperatura do ar de 293,15~K e pressão de 1\,017~hPa, usadas na atenuação por gases.
+\end{itemize}
+Sem relevo por enlace, o P.452 usa um perfil sem obstáculos.
+
+\begin{table}[!t]
+\centering
+\caption{Cenários de referência}\label{tab:cenarios}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}lXX@{}}
+\toprule
+ & Rede e percurso & Propagação (partes aleatórias) \\
+\midrule
+S1 & Macrocélula, ISD 500~m, 57 BSs a 25~m; UE--BS servidora, 171 percursos por snapshot & UMa~\cite{3gpp38900} (LOS/NLOS, sombreamento $\sigma=4/6$~dB) \\
+S2 & Hotspots de 100~m de raio, ISD 500~m, BSs a 10~m; UE--BS servidora, 171 percursos & UMi (LOS/NLOS, $\sigma=4/7{,}82$~dB) \\
+S3 & Hotspots, ISD 1\,000~m, BSs a 10~m, ES a 3~km do centro; BS$\to$ES, 57 percursos & P.452 + clutter P.2108 ($p$, clutter, posições) \\
+S4 & Hotspots, ISD 8\,000~m (1 a 20~km da ES), ES no ROEN, Eusébio (CE); BS$\to$ES & S3 + perfil de relevo SRTM por enlace \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Parâmetros do substituto}
+A Tabela~\ref{tab:params} descreve cada parâmetro do bloco \texttt{general.ia\_path\_loss}, o valor padrão e o efeito. Os padrões foram escolhidos pelos experimentos deste artigo: por exemplo, $M=3$ pela Seção~\ref{sec:ablacoes} e $\tau_W=0{,}5$~dB como uma tolerância pequena diante da dispersão típica da perda (10 a 15~dB).
+
+\begin{table*}[!t]
+\centering
+\caption{Parâmetros do substituto (\texttt{general.ia\_path\_loss}), valores padrão e significado}\label{tab:params}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Parâmetro & Padrão & Significado e efeito \\
+\midrule
+\texttt{enabled} & false & Liga o substituto durante a simulação. \\
+\texttt{train\_snapshots} ($T$) & 1\,000 & Snapshots simulados com os modelos reais; seus percursos são os dados de treino, calibração e verificação. Mais snapshots dão um modelo mais preciso e uma verificação mais confiável, mas atrasam o momento em que a IA começa a ser usada. \\
+\texttt{validation\_fraction} ($v$) & 0,1 & Fração final dos snapshots de treino separada: a primeira metade calibra, a segunda verifica (e toda ela serve à parada antecipada). Aumentar ajuda quando há poucos percursos por snapshot. \\
+\texttt{apply\_to} & both & Quais modelos são substituídos: IMT--IMT (\texttt{imt}), IMT--sistema (\texttt{system}) ou os dois. \\
+\texttt{max\_train\_samples} & 500\,000 & Orçamento de percursos por modelo; cada snapshot é subamostrado para $\lceil 500\,000/T\rceil$ percursos. Controla a memória e o tempo de treino. \\
+\texttt{absolute\_position} & false & Acrescenta as coordenadas das estações e as entradas de Fourier de (\ref{eq:fourier}); necessário quando a perda depende do lugar (relevo). \\
+\texttt{position\_fourier\_periods\_km} ($\mathcal P$) & 48, 24, 12, 6 & Períodos das entradas de Fourier: definem a resolução espacial do mapa de perdas que a rede consegue aprender. \\
+\texttt{max\_w1\_db} ($\tau_W$) & 0,5~dB & $\Wone$ máximo na verificação; também define a exigência de poder $s/\sqrt{n}\le\tau_W/2$. \\
+\texttt{max\_percentile\_error\_db} ($\tau_P$) & 1,0~dB & Erro máximo dos percentis de 1 a 99\,\%, além de duas vezes o seu erro-padrão de amostragem. \\
+\texttt{only\_if\_faster} & true & Só usa o substituto onde ele é mais rápido por chamada que o modelo real; nos modelos baratos (FSPL, UMa, UMi) mantém o real. \\
+\texttt{audit\_every} ($A$) & 0 & A cada $A$ snapshots com o substituto, roda também o modelo real para medir o erro (0 desliga). Custa o tempo do modelo real nesses snapshots. \\
+\texttt{pretrained\_dir} & (vazio) & Pasta com modelos salvos por uma execução anterior; nada é treinado, e os primeiros $T$ snapshots só os certificam. \\
+\texttt{ensemble\_size} ($M$) & 3 & Número de fluxos (sementes diferentes) na mistura. Reduz a dependência do resultado em relação à semente; cada membro acrescenta um tempo de treino. \\
+\texttt{bias\_correction} & true & Calibração do nível médio da Seção~\ref{sec:calibracao}. \\
+\texttt{hidden\_units} ($H$) & 64 & Neurônios por camada oculta da rede (128 recomendado com relevo). \\
+\texttt{spline\_layers} ($J$), \texttt{spline\_bins} ($K$) & 2, 8 & Número de camadas de spline e de trechos por spline; o intervalo da spline é $B=4$ em unidades padronizadas. \\
+\texttt{max\_epochs}, \texttt{patience} & 200, 12 & Duração máxima do treino e paciência da parada antecipada (em épocas). \\
+\texttt{batch\_size}, \texttt{learning\_rate} & 2\,048, $3\times10^{-3}$ & Lote do Adam (reduzido para conjuntos pequenos) e passo inicial. \\
+\texttt{seed} & 0 & Semente do treino e da subamostragem; os sorteios durante a simulação usam a semente de cada snapshot. \\
+\texttt{save\_models}, \texttt{report\_figures} & true, true & Salvar os modelos treinados e gerar as figuras de CDF junto dos resultados. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Protocolos e implementação}
+\paragraph{Estudo fora do SHARC (S1 a S3)} O SHARC foi rodado com 10\,000 snapshots por cenário, guardando a posição relativa $(\Delta x,\Delta y)$ de cada percurso e a sua perda. O fluxo, condicionado a $(\Delta x/R,\Delta y/R,\log_{10}d)$, com um único membro e sem calibração (este estudo é anterior às duas), foi treinado com os snapshots 1 a 3\,000 (2\,700 para o ajuste e 300 para a parada antecipada) e gerou uma perda por percurso para os snapshots 3\,001 a 10\,000, nunca vistos no treino: $1{,}197\times10^6$ percursos de teste em S1 e S2, e $3{,}99\times10^5$ em S3.
+
+\paragraph{Simulações completas} O substituto dentro do SHARC e o simulador tradicional foram rodados com a mesma semente. Como a geometria de cada snapshot depende só da sua semente, as duas execuções têm as mesmas posições em todos os snapshots; só os sorteios de perda diferem. Os tempos são os informados pelo próprio SHARC.
+
+\paragraph{Implementação} PyTorch~\cite{paszke2019} 2.15 numa CPU de 4 núcleos, sem GPU; NumPy 1.26; Python 3.12. O código está no pacote \texttt{sharc/ia} do SHARC; os cenários, os roteiros e os resultados brutos estão na pasta \texttt{ia\_pathloss}.
+
+\section{Resultados}\label{sec:resultados}
+
+\subsection{Fidelidade da perda de percurso}
+A Tabela~\ref{tab:fidelidade} e a Fig.~\ref{fig:cdfs} comparam o fluxo com o SHARC nos 7\,000 snapshots de teste.
+
+\comoler{Na Fig.~\ref{fig:cdfs}, cada curva é uma CDF: o eixo vertical dá a fração de percursos com perda até o valor do eixo horizontal. Curvas sobrepostas significam distribuições iguais. A linha de baixo repete a de cima com o eixo vertical em escala log, para ampliar a cauda de perdas baixas (até 1 em 10\,000 percursos). Na Tabela~\ref{tab:fidelidade}, compare a linha do fluxo com a do piso Monte Carlo (o melhor possível) e com a da gaussiana (o modelo clássico).}
+
+\begin{itemize}
+\item \textbf{S1 e S3.} O $\Wone$ do fluxo (0,067 e 0,059~dB) é cerca do dobro do piso Monte Carlo, em centésimos de dB, enquanto a gaussiana erra 3,4 e 2,5~dB. A gaussiana não representa a mistura LOS/NLOS (S1) nem o patamar de clutter do S3, onde cerca de 3\,\% dos percursos têm perda abaixo de 140~dB. Ela erra o percentil 1 do S3 em 17~dB; o fluxo, em menos de 0,01~dB. O $\Wone$ condicional mostra que o fluxo acerta também em cada faixa de distância, perto do piso.
+\item \textbf{S2 (UMi).} Há um desvio sistemático do nível médio de $-0{,}23$~dB, que cresce com a distância (de $-0{,}04$ a $-0{,}45$~dB). Treinar mais não mudou a verossimilhança de validação (1,1477 contra 1,1479), e um refinamento com passo menor trocou o sinal do desvio: nesse nível, a média está dentro do ruído do treino de um único fluxo. A Seção~\ref{sec:ablacoes} mostra como o ensemble e a calibração resolvem isso.
+\item \textbf{Calibração (PIT).} O KS do PIT (0,003 a 0,010) fica abaixo da faixa DKW conservadora, calculada com o número de snapshots (0,016), mas acima da faixa para percursos independentes (0,001 a 0,002): a calibração é boa, não perfeita.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{Fidelidade da perda de percurso nos 7\,000 snapshots de teste (dB, salvo indicação)}\label{tab:fidelidade}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Medida (fluxo contra SHARC) & S1 UMa & S2 UMi & S3 P.452 \\
+\midrule
+$\Wone$ do fluxo & 0,067 & 0,242 & 0,059 \\
+$\Wone$ do piso Monte Carlo & 0,031 & 0,015 & 0,027 \\
+$\Wone$ da gaussiana & 3,35 & 2,26 & 2,51 \\
+KS do fluxo & 0,002 & 0,008 & 0,004 \\
+Erro P1 / P0,1 do fluxo & $+0{,}13$ / $+0{,}11$ & $+0{,}17$ / $+0{,}11$ & $0{,}00$ / $-0{,}05$ \\
+Erro P1 da gaussiana & $+2{,}63$ & $-6{,}36$ & $+17{,}39$ \\
+$\Wone$ condicional do fluxo (piso) & 0,077 (0,045) & 0,249 (0,044) & 0,080 (0,049) \\
+KS do PIT & 0,004 & 0,010 & 0,003 \\
+Log-verossim. neg. de teste, fluxo / gaussiana & 3,52 / 3,86 & 3,74 / 3,91 & 3,15 / 3,41 \\
+Tempo de treino (s), épocas & 164, 48 & 62, 20 & 67, 63 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/cdfs_pt.pdf}
+\caption{CDF da perda de percurso nos 7\,000 snapshots de teste: SHARC, o fluxo treinado com os primeiros 3\,000 snapshots e a linha de base gaussiana de log-distância. Em cima, a CDF inteira; embaixo, a cauda inferior (perda baixa, interferência alta) em escala log.}
+\label{fig:cdfs}
+\end{figure*}
+
+\subsection{O fluxo é distinguível de uma nova execução do SHARC?}
+A Tabela~\ref{tab:confianca} traz o teste de (\ref{eq:delta}), com $A$ = snapshots 3\,001 a 6\,500 e $B$ = 6\,501 a 10\,000.
+
+\comoler{Se o intervalo de 95\,\% de $\Delta$ contém zero, não há evidência de que o fluxo seja pior que rodar o SHARC de novo. Se o intervalo inteiro é positivo, a diferença existe e é detectável com esse número de snapshots; aí o tamanho dela (em dB) diz se ela importa.}
+
+\begin{itemize}
+\item \textbf{S1 e S3:} o intervalo contém zero. Nesse tamanho de amostra, o fluxo não pode ser distinguido de rodar o SHARC de novo.
+\item \textbf{S2:} a diferença é detectável ($\Delta=0{,}23$~dB), coerente com o desvio do nível médio, mas todos os erros de percentil ficam abaixo de 0,5~dB.
+\end{itemize}
+Os intervalos bootstrap de cada $\Wone$ isolado saem inflados, porque snapshots repetidos na reamostragem aumentam a distância. Esse efeito se cancela em $\Delta$, e por isso a decisão usa $\Delta$.
+
+\begin{table}[!t]
+\centering
+\caption{Teste de indistinguibilidade (bootstrap em blocos, IC de 95\,\%, dB)}\label{tab:confianca}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & S1 UMa & S2 UMi & S3 P.452 \\
+\midrule
+$\Delta$ & 0,02 $[-0{,}05;\ 0{,}07]$ & 0,23 $[0{,}15;\ 0{,}26]$ & 0,02 $[-0{,}02;\ 0{,}05]$ \\
+Erro P1 do fluxo & 0,12 $[0{,}04;\ 0{,}20]$ & 0,17 $[0{,}10;\ 0{,}24]$ & 0,05 $[-0{,}14;\ 0{,}24]$ \\
+Erro P0,1 do fluxo & 0,11 $[-0{,}06;\ 0{,}29]$ & 0,05 $[-0{,}13;\ 0{,}26]$ & $-0{,}17$ $[-0{,}54;\ 0{,}20]$ \\
+Veredito & indistinguível & detectável & indistinguível \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Quantos snapshots de treino?}
+A Fig.~\ref{fig:aprendizado} mostra o $\Wone$ condicional com 300, 1\,000 e 3\,000 snapshots de treino, no mesmo conjunto de teste.
+\begin{itemize}
+\item \textbf{S1} já fica perto do piso com 300 snapshots (51\,300 percursos).
+\item \textbf{S3}, com 57 percursos por snapshot e uma cauda rara de perdas baixas, precisa de cerca de 3\,000 (0,40, depois 0,13 e 0,08~dB).
+\item \textbf{S2} fica perto de 0,2~dB em todos os casos, porque o limite é o desvio do nível médio, e não a quantidade de dados.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/learning_pt.pdf}
+\caption{$\Wone$ condicional (média em cinco faixas de distância) em função do número de snapshots de treino, nos mesmos 7\,000 snapshots de teste. Linhas pontilhadas: piso Monte Carlo.}
+\label{fig:aprendizado}
+\end{figure}
+
+\subsection{Resultado final da simulação e tempo}
+A Tabela~\ref{tab:final} compara os resultados da simulação (e não a perda de percurso) com a execução tradicional.
+
+\comoler{Aqui a pergunta é a que importa no estudo: o resultado final muda? Um $p$ do teste KS acima de 0,05 significa que não há diferença estatisticamente significativa entre as distribuições de INR ou SINR das duas execuções.}
+
+\begin{itemize}
+\item \textbf{UMa (S1):} com 1\,000 snapshots, 300 de treino e o critério de velocidade desligado (para medir a precisão), o SINR do downlink IMT nos 700 snapshots com o substituto tem $\Wone=0{,}057$~dB em relação à execução tradicional (KS, $p=0{,}81$).
+\item \textbf{P.452 (S3):} a INR na estação terrena é estatisticamente igual à da execução tradicional, tanto treinando durante a simulação quanto com um modelo pré-treinado.
+\end{itemize}
+
+\textbf{Tempo.} O ganho acompanha a fração do snapshot gasta na propagação.
+\begin{itemize}
+\item No P.452, o substituto leva de 1 a 5~ms por chamada, contra 70 a 400~ms do modelo real.
+\item Uma execução S3 de 10\,000 snapshots cai de 12~min~21~s para 6~min~29~s treinando com 3\,000 snapshots durante a simulação (1,9 vez mais rápida), e para 2~min~33~s com um modelo pré-treinado certificado em 50 snapshots (4,8 vezes).
+\item Com relevo por enlace (S4, 3\,000 snapshots, 900 de treino), a execução fica 3,0 vezes mais rápida.
+\item No UMa e no UMi, o substituto é \emph{mais lento} que o modelo que ele substituiria (13 a 16~ms contra cerca de 4~ms por chamada, porque o modelo é uma fórmula fechada), e o critério de velocidade mantém o modelo real.
+\end{itemize}
+
+\textbf{Duas ressalvas.} O resultado da execução S3 treinando durante a simulação ($p=0{,}035$; $+0{,}3$~dB na INR média) foi obtido com a primeira versão do protocolo (um fluxo, sem calibração); foi justamente o caso que motivou o ensemble e a calibração. E as diferenças na cauda da INR do S4 ($+1{,}4$ e $+1{,}8$~dB nos percentis 95 e 99) estão dentro do ruído de amostragem desses percentis para 2\,100 snapshots ($\pm4{,}2$ e $\pm8{,}9$~dB, dois desvios-padrão).
+
+\begin{table}[!t]
+\centering
+\caption{Comparação do resultado final com a execução tradicional (mesma semente)}\label{tab:final}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Cenário e resultado & Tempo & Ganho & $\Wone$ (dB) & KS $p$ \\
+\midrule
+S1 UMa, SINR DL IMT (1\,000 snapshots) & --- & --- & 0,057 & 0,81 \\
+S3 P.452, INR (2\,000 snapshots, $T=600$) & 139 contra 222~s & 1,6$\times$ & 0,26 & 0,71 \\
+S3 P.452, INR (10\,000, $T=3\,000$) & 389 contra 741~s & 1,9$\times$ & 0,36 & 0,035 \\
+S3 P.452, INR (10\,000, pré-treinado) & 153 contra 741~s & 4,8$\times$ & 0,10 & 0,94 \\
+S4 relevo, INR (3\,000, $T=900$) & 228 contra 686~s & 3,0$\times$ & 0,36 & 0,088 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Relevo real}
+Quando a perda depende do lugar, um substituto que só conhece a distância acerta a CDF agregada, mas não a perda em cada local. Usamos o mesmo P.452 por enlace em volta do observatório de radioastronomia do ROEN (Eusébio, CE), com 57 BSs sorteadas em terra, de 1 a 24~km da estação terrena, em cada um de 3\,000 snapshots (900 de treino, 2\,100 de teste, $1{,}197\times10^5$ percursos de teste). Comparamos três formas de entrada (Fig.~\ref{fig:relevo}).
+
+\comoler{Na Fig.~\ref{fig:relevo}, cada quadrado é uma célula de $3\times3$~km, e a cor é o erro médio da IA nela: branco é erro zero, vermelho é a IA prevendo perda maior que a real, azul é menor. A estrela é a estação terrena.}
+
+\begin{itemize}
+\item O $\Wone$ agregado é pequeno nas três (0,11, 0,10 e 0,36~dB): a CDF global esconde o problema.
+\item O $\Wone$ médio por célula é de 5,11~dB só com a distância (erro RMS das médias por célula de 6,07~dB), 2,14~dB com as coordenadas brutas, e 0,86~dB com as entradas de Fourier de (\ref{eq:fourier}), contra um piso Monte Carlo de 0,70~dB.
+\item Por percurso, o substituto leva 0,003~ms, contra 3,6~ms da extração do perfil mais o cálculo do P.452.
+\end{itemize}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/terrain_pt.pdf}
+\caption{Relevo real por enlace em volta da estação terrena (estrela): erro médio do fluxo por célula de $3\times3$~km nos 2\,100 snapshots de teste. (a) Fluxo condicionado só à distância; (b) fluxo condicionado à posição, com entradas de Fourier. Cinza: relevo acima de 50~m (as serras a oeste); azul-claro: mar.}
+\label{fig:relevo}
+\end{figure*}
+
+\subsection{Robustez em 16 cenários}
+A Tabela~\ref{tab:matriz} resume 16 cenários rodados dentro do SHARC, com auditoria a cada dois snapshots com o substituto e o critério de velocidade desligado. Os cenários variam o modelo de propagação, a frequência (0,7 a 26~GHz), o sentido do enlace e qual sistema é a vítima.
+\begin{itemize}
+\item \textbf{Dados de treino:} os cenários IMT--IMT usaram 300 snapshots (200 de treino); os IMT--sistema, que têm poucos percursos por snapshot, 1\,000 (700 de treino); e o P.619, 4\,000 (3\,000).
+\item \textbf{Resultado:} o substituto foi aprovado em 15 cenários, com $\Wone$ de auditoria entre 0,002 e 0,27~dB e viés médio de no máximo 0,27~dB.
+\item \textbf{Rejeição:} ele foi rejeitado no INDOOR, onde a perda depende de paredes e prédios que as entradas geométricas não descrevem; a execução manteve o modelo real.
+\item \textbf{Uso no padrão:} com o critério de velocidade ligado, ele só seria usado no P.452 e no P.619, com ganhos de 4,7 a 80 vezes por chamada.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{Dezesseis cenários: auditoria contra o modelo real nos mesmos snapshots}\label{tab:matriz}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Cenários & Qtd. & $\Wone$ auditoria (dB) & Usado / ganho \\
+\midrule
+UMa, DL e UL, 0,7 / 3,5 / 26~GHz & 4 & 0,15--0,18 & não (rápido) \\
+UMi, DL e UL & 2 & 0,12 & não \\
+ABG, TerrestrialSimple, TVRO & 3 & 0,05--0,15 & não \\
+P.452 + clutter (DL, IMT vítima, 26~GHz) & 3 & 0,08--0,18 & sim, 18--80$\times$ \\
+P.452, $p$ fixo, sem clutter & 1 & 0,002 & sim, 49$\times$ \\
+P.452, relevo por enlace & 1 & 0,24 & sim, 24$\times$ \\
+P.619, satélite GSO visível & 1 & 0,27 & sim, 4,7$\times$ \\
+INDOOR (escritório InH) & 1 & rejeitado & modelo real \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Estudos de ablação}\label{sec:ablacoes}
+Um estudo de ablação muda um componente por vez para medir a contribuição de cada um.
+
+\paragraph{Ensemble} Em S1 a S3 (1\,000 snapshots de treino, 9\,000 de teste), com calibração, comparamos nove fluxos isolados com três ensembles disjuntos de três fluxos.
+\begin{itemize}
+\item O $\Wone$ médio quase não muda: 0,107, 0,125 e 0,110~dB com um fluxo; 0,091, 0,126 e 0,079~dB com três.
+\item A dispersão do $\Wone$ entre treinos cai de $\pm0{,}04$ a $0{,}05$ para $\pm0{,}01$~dB, e o pior $\Wone$, de 0,16 a 0,23 para 0,10 a 0,14~dB.
+\item O pior erro no P1 cai de 0,37, 0,21 e 0,84 para 0,04, 0,21 e 0,39~dB.
+\end{itemize}
+O ensemble não remove um desvio que todos os membros compartilham (os cinco fluxos do S2 de um teste anterior erravam para baixo, de $-0{,}04$ a $-0{,}22$~dB), mas elimina a dependência de uma semente ``azarada'', ao custo de 16 a 36~s de treino por fluxo a mais.
+
+\paragraph{Calibração do nível médio} No S2, a calibração levou o desvio do pior fluxo de $-0{,}235$ para $-0{,}007$~dB, e o seu $\Wone$ de 0,236 para 0,122~dB. Uma primeira versão, com dez faixas de distância sobre 25\,000 percursos de calibração, introduziu erros de até 0,39~dB por faixa, iguais para fluxos diferentes: ela estava ajustando o ruído da calibração. O mínimo de 20\,000 percursos por faixa e a regra de significância resolveram isso.
+
+\paragraph{Cauda com relevo} Na matriz de 16 cenários, o cenário com relevo por enlace e um único fluxo mostrou erro de $-2{,}30$~dB no percentil 1.
+\begin{itemize}
+\item Nos dados do ROEN, três fluxos reduzem o $\Wone$ agregado à metade (de 0,31 para 0,14~dB), levam o $\Wone$ por célula ao piso (0,72 contra 0,70~dB) e eliminam um erro de $-1{,}55$~dB no percentil 99.
+\item Uma spline maior ($3\times16$), sozinha, piora o erro por célula, e dobrar os dados de treino acrescenta pouco.
+\item Dentro do SHARC, três fluxos levam a auditoria a $\Wone=0{,}24$~dB e o erro do P1 a $-1{,}65$~dB, dentro do ruído de amostragem de $\pm1{,}60$~dB da diferença do P1 para 8\,550 percursos auditados.
+\end{itemize}
+
+\paragraph{Conjuntos pequenos e o poder da verificação} No P.619, só cerca de dez BSs ficam ativas por snapshot, e 700 snapshots de treino dão cerca de 7\,000 percursos.
+\begin{enumerate}
+\item O treino parava depois de 0,9~s (cerca de 50 passos); com o mínimo de 50 passos por época, ele passou a durar 37~s.
+\item A verificação então aceitou o fluxo com $\Wone$ de 0,17~dB em 386 percursos, enquanto a auditoria mediu 0,72~dB (viés de $-0{,}69$~dB). O erro-padrão da média sozinho era de 0,41~dB: a verificação não tinha poder.
+\item Com a exigência de poder, a verificação rejeita esse caso e pede mais snapshots. Com 3\,000 snapshots de treino, o fluxo é aceito e a auditoria confirma ($\Wone=0{,}27$~dB, 4,7 vezes mais rápido por chamada).
+\item Todos os cenários que passavam antes continuam passando (erros-padrão de 0,10 a 0,22~dB).
+\end{enumerate}
+
+\section{Discussão}\label{sec:discussao}
+\paragraph{Quando usar} O substituto compensa quando o modelo de propagação é ao mesmo tempo aleatório e caro: P.452 com $p$ aleatório ou clutter, relevo por enlace, P.619. Em modelos de fórmula fechada (FSPL, UMa, UMi), o critério de velocidade mantém o modelo real. Se a perda de cada BS é fixa durante a simulação (por exemplo, P.452 com $p$ fixo sobre uma base de dados de BSs, como numa campanha calculada uma vez antes da simulação), a ferramenta certa é um pré-cálculo, e não um modelo generativo.
+
+\paragraph{O que a validação prova, e o que não prova} O substituto reproduz o simulador, inclusive os erros dos modelos do simulador; ele não diz nada sobre a precisão desses modelos em relação a medições reais. E ele vale só para o cenário em que foi treinado: um modelo pré-treinado só serve para a mesma frequência, alturas, parâmetros e região, e os snapshots de certificação o rejeitam caso contrário.
+
+\paragraph{Independência entre percursos} O substituto sorteia os percursos de forma independente dada a geometria, exatamente como o SHARC faz hoje. Um modelo de propagação com sorteios compartilhados entre percursos de um mesmo snapshot (sombreamento correlacionado no espaço, uma porcentagem de tempo comum) exigiria modelar a distribuição conjunta do snapshot.
+
+\paragraph{Caudas extremas} Os erros no percentil 0,1 oscilam cerca de $\pm1{,}3$~dB entre configurações. Nessas probabilidades, o ruído de amostragem da própria referência é da mesma ordem, então afirmações mais precisas exigem mais snapshots de teste, e não só um modelo melhor.
+
+\paragraph{Ameaças à validade} Os tempos foram medidos numa única máquina de 4 núcleos; algumas execuções dividiram a CPU com outras, o que, se tanto, prejudica o substituto. Cada cenário foi gerado com uma única semente principal; o experimento do ensemble quantifica a variabilidade devida às sementes de treino. Os cenários usam um único cluster sem wrap-around; o código usa as distâncias com wrap-around quando ele está ligado, mas essa configuração não foi avaliada.
+
+\section{Conclusão}\label{sec:conclusao}
+Um fluxo normalizador condicional pequeno, treinado durante a simulação com os seus primeiros snapshots, reproduz a distribuição condicional da perda de percurso dos modelos de propagação do SHARC bem o bastante para que as distribuições de INR e SINR do estudo fiquem estatisticamente iguais. Ele acelera estudos com P.452 de 1,6 a 4,8 vezes no tempo total. A chave para usá-lo com segurança é a verificação: uma comparação explícita com o modelo real em snapshots separados, que leva em conta o ruído de amostragem e o seu próprio poder estatístico, e que volta ao modelo real quando não consegue certificar o substituto.
+
+Trabalhos futuros incluem condicionar o modelo à frequência, às alturas e aos parâmetros de propagação, para que um único modelo sirva a uma família de cenários; entradas para perdas em ambiente interno e de penetração em prédios; e modelos conjuntos para modelos de propagação com sorteios correlacionados.
+
+\section*{Disponibilidade de Dados e Código}
+A implementação (\texttt{sharc/ia}), os cenários, os roteiros que reproduzem cada tabela e figura e um manual de uso (\texttt{manual\_ia.md}) estão no fork do SHARC~\cite{sharc} dos autores, na branch \texttt{sharc\_ia} [URL do repositório a informar]. O relevo SRTM é público e é baixado pelos roteiros.
+
+\section*{Agradecimentos}
+[Agradecimentos e financiamento a completar pelos autores.]
+
+\section*{Uso de Inteligência Artificial Generativa}
+[A revisar pelos autores antes da submissão, conforme a política da revista.] Um assistente de IA (Claude, da Anthropic) foi usado para escrever e testar partes do código e para redigir este manuscrito. Todos os experimentos foram rodados com o código do repositório, e os autores são responsáveis pelo conteúdo.
+
+\appendices
+\section{Glossário}\label{ap:glossario}
+\begin{description}
+\item[Snapshot] Uma configuração sorteada da rede (posições, apontamentos, perdas); o simulador repete milhares deles.
+\item[Perda de percurso (PL)] Atenuação do sinal entre duas estações, em dB, sem os ganhos das antenas.
+\item[LOS / NLOS] Com ou sem visada direta entre as estações.
+\item[Sombreamento] Variação aleatória da perda, em dB, causada por obstáculos; modelada como gaussiana.
+\item[Clutter] Perda causada por prédios e vegetação perto das antenas (ITU-R P.2108).
+\item[CDF] Função de distribuição acumulada: fração dos valores até um limite.
+\item[Percentil $q$] Valor abaixo do qual fica a fração $q$ dos dados.
+\item[INR] Razão interferência/ruído no receptor vítima.
+\item[Substituto (\emph{surrogate})] Modelo aprendido que imita outro modelo, mais caro.
+\item[Fluxo normalizador] Modelo generativo baseado numa transformação invertível de uma variável gaussiana.
+\item[Spline] Função definida por trechos, emendados suavemente.
+\item[Verossimilhança] Probabilidade que o modelo atribui aos dados observados; o treino a maximiza.
+\item[Ensemble] Conjunto de modelos treinados com sementes diferentes, usados juntos.
+\item[$\Wone$ (Wasserstein-1)] Área entre duas CDFs; o deslocamento médio entre duas distribuições.
+\item[KS] Maior distância vertical entre duas CDFs; também o nome do teste estatístico que a usa.
+\item[PIT] Transformada integral de probabilidade; é uniforme se o modelo está calibrado.
+\item[Piso Monte Carlo] Diferença entre duas execuções do próprio simulador; o melhor resultado possível.
+\item[Bootstrap em blocos] Reamostragem de grupos inteiros (aqui, snapshots) para estimar a incerteza de uma medida.
+\item[Erro-padrão] Desvio-padrão de uma estimativa; mede quanto ela variaria com outra amostra.
+\item[Poder estatístico] Capacidade de um teste de detectar uma diferença do tamanho que importa.
+\item[Auditoria] Rodar o modelo real em alguns snapshots com o substituto, só para medir o erro.
+\end{description}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

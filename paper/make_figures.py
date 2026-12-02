@@ -19,6 +19,17 @@ import numpy as np  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IA = os.path.join(ROOT, "ia_pathloss")
 OUT = os.path.join(ROOT, "paper", "figs")
+# FIG_LANG=pt gives Portuguese labels and figs/<name>_pt.pdf (main_pt.tex)
+LANG = os.environ.get("FIG_LANG", "en")
+SUFFIX = "_pt" if LANG == "pt" else ""
+_PT = {'SHARC (7000 snapshots)': 'SHARC (7000 snapshots)', 'Flow (trained on 3000)': 'Fluxo (treinado com 3000)', 'Log-distance + Gaussian': 'Log-distância + gaussiano', 'Path loss (dB)': 'Perda de percurso (dB)', 'CDF (log scale)': 'CDF (escala log)', 'Training snapshots': 'Snapshots de treino', 'Conditional $W_1$ (dB)': '$W_1$ condicional (dB)', '(a) Distance only': '(a) Só distância', '(b) Position with Fourier features': '(b) Posição com entradas de Fourier', 'East (km)': 'Leste (km)', 'North (km)': 'Norte (km)', 'Mean error, flow $-$ SHARC (dB)': 'Erro médio, fluxo $-$ SHARC (dB)'}
+
+
+def _t(text):
+    """Label in the language of the figures."""
+    return _PT.get(text, text) if LANG == "pt" else text
+
+
 sys.path.insert(0, IA)
 
 plt.rcParams.update({
@@ -49,23 +60,24 @@ def fig_cdfs():
         ref, ai, ga = d["pl"][a["te"]], a["pl_ia"], a["pl_gauss"]
         for row, log in enumerate((False, True)):
             ax = axs[row, j]
-            for v, c, ls, lab in ((ref, C_SHARC, "-", "SHARC (7000 snapshots)"),
-                                  (ai, C_AI, "--", "Flow (trained on 3000)"),
-                                  (ga, C_GAUSS, ":", "Log-distance + Gaussian")):
+            for v, c, ls, lab in ((ref, C_SHARC, "-", _t("SHARC (7000 snapshots)")),
+                                  (ai, C_AI, "--", _t("Flow (trained on 3000)")),
+                                  (ga, C_GAUSS, ":", _t("Log-distance + Gaussian"))):
                 q, p = ecdf_points(v)
                 ax.plot(q, p, color=c, ls=ls, label=lab)
             if log:
                 ax.set_yscale("log")
                 ax.set_ylim(1e-4, 1)
                 ax.set_xlim(np.percentile(ref, 0.005) - 5, np.percentile(ref, 50))
-                ax.set_xlabel("Path loss (dB)")
+                ax.set_xlabel(_t("Path loss (dB)"))
             else:
                 ax.set_title(NAMES[name])
         axs[0, 0].set_ylabel("CDF")
-        axs[1, 0].set_ylabel("CDF (log scale)")
-    axs[0, 0].legend(loc="lower right", frameon=False)
+        axs[1, 0].set_ylabel(_t("CDF (log scale)"))
+    h, lab = axs[0, 0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.04))
     fig.tight_layout(h_pad=0.6, w_pad=0.6)
-    fig.savefig(os.path.join(OUT, "cdfs.pdf"))
+    fig.savefig(os.path.join(OUT, f"cdfs{SUFFIX}.pdf"))
     plt.close(fig)
 
 
@@ -83,12 +95,12 @@ def fig_learning():
     ax.set_xscale("log")
     ax.set_xticks([300, 1000, 3000])
     ax.set_xticklabels(["300", "1000", "3000"])
-    ax.set_xlabel("Training snapshots")
-    ax.set_ylabel("Conditional $W_1$ (dB)")
+    ax.set_xlabel(_t("Training snapshots"))
+    ax.set_ylabel(_t("Conditional $W_1$ (dB)"))
     ax.set_ylim(0, None)
     ax.legend(frameon=False, loc="upper right")
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT, "learning.pdf"))
+    fig.savefig(os.path.join(OUT, f"learning{SUFFIX}.pdf"))
     plt.close(fig)
 
 
@@ -107,8 +119,8 @@ def fig_terrain():
     lat, lon = _km_para_geo(X.ravel(), Y.ravel())
     H = np.maximum(np.nan_to_num(g.sample(lat, lon)), 0).reshape(X.shape)
     fig, axs = plt.subplots(1, 2, figsize=(7.16, 3.0))
-    for ax, key, title in ((axs[0], "distancia", "(a) Distance only"),
-                           (axs[1], "posicao_fourier", "(b) Position with Fourier features")):
+    for ax, key, title in ((axs[0], "distancia", _t("(a) Distance only")),
+                           (axs[1], "posicao_fourier", _t("(b) Position with Fourier features"))):
         ax.contourf(X, Y, H, levels=[50, 100, 200, 400, 1000], cmap="Greys", alpha=0.5)
         ax.contourf(X, Y, (H < 1).astype(float), levels=[0.5, 1.5], colors=["#D6EAF8"], alpha=0.7)
         cx, cy, ce = [], [], []
@@ -123,13 +135,13 @@ def fig_terrain():
         ax.set_aspect("equal")
         ax.set_xlim(-25, 25)
         ax.set_ylim(-25, 25)
-        ax.set_xlabel("East (km)")
+        ax.set_xlabel(_t("East (km)"))
         ax.set_title(title)
         ax.grid(False)
-    axs[0].set_ylabel("North (km)")
+    axs[0].set_ylabel(_t("North (km)"))
     cb = fig.colorbar(sc, ax=axs, shrink=0.9, pad=0.02)
-    cb.set_label("Mean error, flow $-$ SHARC (dB)")
-    fig.savefig(os.path.join(OUT, "terrain.pdf"))
+    cb.set_label(_t("Mean error, flow $-$ SHARC (dB)"))
+    fig.savefig(os.path.join(OUT, f"terrain{SUFFIX}.pdf"))
     plt.close(fig)
 
 
