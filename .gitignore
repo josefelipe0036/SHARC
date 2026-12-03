@@ -118,3 +118,6 @@ sharc/campaigns/*/database/
 /installer/assets/*.ico
 /installer/build_iss.log
 /sharc/build_info.json
+
+# video explicativo (Remotion, narração, ferramentas)
+_video_build/
