@@ -7,6 +7,11 @@ se a IA teria sido usada com only_if_faster ligado, e os erros, em saida/matriz/
 
 Uso (da raiz):  .venv-ia/bin/python ia_pathloss/matriz_cenarios.py [--procs 4] [nome ...]
                 .venv-ia/bin/python ia_pathloss/matriz_cenarios.py --tabela   (so gera o markdown)
+
+Rodada 2 (padroes atuais do modo IA, semente nova, P.619 com 3 000 snapshots de treino):
+                .venv-ia/bin/python ia_pathloss/matriz_cenarios.py --saida matriz_r2 --semente 202 \
+                    --ensemble 0 --max-amostras 0 --treino-p619 3000
+  (--ensemble 0 e --max-amostras 0 deixam os padroes de general.ia_path_loss)
 """
 import argparse
 import json
@@ -25,6 +30,8 @@ N_SNAP, N_TREINO = 300, 200
 # enlaces IMT <-> sistema tem 57 percursos por snapshot (contra ~9 700 do IMT <-> IMT): precisam de
 # mais snapshots de treino. Na primeira rodada, com 200, todos os P.452 aleatorios reprovaram.
 MAIS_DADOS = (1000, 700)
+# opcoes da rodada (as da linha de comando substituem; os padroes reproduzem a primeira rodada)
+RODADA = {"semente": None, "ensemble": 1, "max_amostras": 150000, "treino_p619": 700}
 
 
 def _yaml(nome):
@@ -170,6 +177,12 @@ def rodar(nome):
     try:
         p = construtor()
         n_snap, n_treino = MAIS_DADOS if nome in SISTEMA else (N_SNAP, N_TREINO)
+        if nome == "P619_espacial" and RODADA["treino_p619"] != MAIS_DADOS[1]:
+            n_treino = RODADA["treino_p619"]
+            n_snap = n_treino + (MAIS_DADOS[0] - MAIS_DADOS[1])
+        if RODADA["semente"] is not None:
+            p.general.seed = RODADA["semente"]
+        out["semente"] = p.general.seed
         out["snapshots"], out["snapshots_treino"] = n_snap, n_treino
         p.general.num_snapshots = n_snap
         p.general.output_dir = tempfile.mkdtemp(prefix=f"ia_{nome}_") + "/"
@@ -177,7 +190,11 @@ def rodar(nome):
         c = p.general.ia_path_loss
         c.enabled, c.train_snapshots, c.apply_to = True, n_treino, "both"
         c.audit_every, c.only_if_faster = 2, False
-        c.ensemble_size, c.max_train_samples = 1, 150000
+        if RODADA["ensemble"]:
+            c.ensemble_size = RODADA["ensemble"]
+        if RODADA["max_amostras"]:
+            c.max_train_samples = RODADA["max_amostras"]
+        out["ensemble"], out["max_amostras_treino"] = c.ensemble_size, c.max_train_samples
         for k, v in extras.items():
             setattr(c, k, v)
         Sim = SimulationUplink if p.general.imt_link == "UPLINK" else SimulationDownlink
@@ -254,7 +271,15 @@ if __name__ == "__main__":
     ap.add_argument("nomes", nargs="*")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--tabela", action="store_true")
+    ap.add_argument("--saida", default="matriz", help="subpasta de saida/ (uma por rodada)")
+    ap.add_argument("--semente", type=int, default=None, help="semente do SHARC (padrao: a do YAML)")
+    ap.add_argument("--ensemble", type=int, default=1, help="fluxos por modelo; 0 = padrao do modo IA")
+    ap.add_argument("--max-amostras", type=int, default=150000, help="0 = padrao do modo IA")
+    ap.add_argument("--treino-p619", type=int, default=MAIS_DADOS[1])
     args = ap.parse_args()
+    SAIDA = os.path.join(AQUI, "saida", args.saida)
+    RODADA.update(semente=args.semente, ensemble=args.ensemble, max_amostras=args.max_amostras,
+                  treino_p619=args.treino_p619)
     if args.tabela:
         print(tabela())
         sys.exit()
